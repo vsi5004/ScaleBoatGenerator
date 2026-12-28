@@ -1,0 +1,144 @@
+// Eleven matched transverse sections. Every dimension past this point is in printed mm.
+export function reference(c, catalog) {
+  const unit = 304.8 / c.scale,
+    L = c.length_ft * unit,
+    B = c.beam_ft * unit,
+    D = c.freeboard_ft * unit;
+  const family = c.family,
+    cat = c.catamaran,
+    beam = cat ? cat.hull_beam_ft * unit : B;
+  const stem = c.printer.stem_width_mm / 2;
+  const sheer = (t) =>
+    D * (1 + c.stern_rise * (1 - t) ** 4 + c.bow_rise * t ** 4);
+  const deck = (x) => sheer(x / L);
+  const widths = catalog.breadths[family];
+  const span = (t) => stem + (beam / 2 - stem) * t;
+  const rows = widths.map((w, i) => {
+    const t = i / 10,
+      s = (1 - t) ** 4,
+      b = t ** 4;
+    const flare = {
+      motor_yacht: 0.088 + 0.03 * (1 - t) ** 3 + 0.36 * b,
+      sailing_catamaran: 0.14 + 0.13 * b,
+      catamaran: 0.11 + 0.14 * b,
+      dinghy: 0.16 + 0.12 * s + 0.16 * b,
+      trawler: 0.078 + 0.072 * s + 0.37 * b,
+      center_console: 0.19 + 0.27 * b,
+      runabout: 0.095 + 0.04 * (1 - t) ** 3 + 0.24 * b,
+      traditional: 0.12 + 0.31 * s + 0.26 * b,
+      modern: 0.07 + 0.07 * s + 0.14 * b,
+      hard_chine: 0.11 + 0.32 * b,
+    }[family];
+    const shape = catalog.chines[family] || [
+      0,
+      {
+        traditional: 0.94,
+        modern: 0.66,
+        trawler: 0.85,
+        catamaran: 0.7,
+        sailing_catamaran: 0.66,
+        dinghy: 0.82,
+      }[family],
+    ];
+    return [
+      L * t,
+      span(w),
+      sheer(t),
+      L * (t + c.stern_rake * s - c.bow_rake * b),
+      span(w * (1 - flare)),
+      ...shape,
+    ];
+  });
+  function breadth(t) {
+    const v = t * 10,
+      i = Math.min(9, Math.max(0, Math.floor(v))),
+      u = v - i;
+    const y = (j) => rows[Math.max(0, Math.min(10, j))][1];
+    const a = y(i),
+      b = y(i + 1),
+      m = (b - y(i - 1)) / 2,
+      n = (y(i + 2) - a) / 2;
+    return (
+      a + (m + (3 * (b - a) - 2 * m - n + (2 * (a - b) + m + n) * u) * u) * u
+    );
+  }
+  return {
+    c,
+    L,
+    B,
+    D,
+    unit,
+    f: c.fittings,
+    deck,
+    breadth,
+    rows,
+    axis: (B - beam) / 2,
+    beam,
+    profiles: catalog.profiles,
+  };
+}
+export function hull(g, d) {
+  const { c, rows, f, L, B, D, unit, deck } = d;
+  let body = g.loft(0, rows, 3);
+  if (f?.stripe?.enabled) {
+    const stripe = f.stripe,
+      k = stripe.level / 100;
+    const guides = rows.slice(1, 9).map(([x, w, z, x0, w0, h, b]) => {
+      const X = x0 + (x - x0) * k,
+        y = w0 + (w - w0) * (b + ((1 - b) * (k - h)) / (1 - h)),
+        Z = z * k;
+      return [
+        [-0.18, -1],
+        [0.55, -1],
+        [0.55, 1],
+        [-0.18, 1],
+      ].flatMap(([dy, s]) => [X, y + dy, Z + (s * stripe.width) / 2]);
+    });
+    const tool = g.loft(3, guides, 3);
+    body = g.cut(body, tool, g.mirror(tool));
+  }
+  if (!f || c.catamaran) return body;
+  const wells = {
+    power: [0.16, 0.22, 0.64, 0.44 * deck(0.43 * L)],
+    open_power:
+      c.family === "runabout"
+        ? [0.3185, 0.463, 0.68, 0.51 * deck(0.43 * L)]
+        : [0.3965, 0.619, 0.68, 0.6 * deck(0.43 * L)],
+    yacht: [0.137, 0.122, 0.665, c.yacht?.cockpit_depth_ft * unit],
+    sloop:
+      c.family === "modern"
+        ? [0.2045, 0.271, 0.62, c.sloop?.cockpit_depth_ft * unit]
+        : [0.249, 0.222, 0.47, c.sloop?.cockpit_depth_ft * unit],
+    trawler: [0.18, 0.264, 0.655, c.trawler?.workdeck_depth_ft * unit],
+  };
+  for (const [key, [x, l, w, depth]] of Object.entries(wells)) {
+    if (!c[key]) continue;
+    const base = c.power || c.open_power ? deck(0.43 * L) : deck(x * L),
+      floor = Math.max(c.printer.wall_mm, base - depth);
+    const stepped = !!(c.sloop || c.power);
+    d.well = {
+      x: x * L,
+      l: l * L,
+      w: w * B,
+      floor,
+      ledge: floor + 0.56 * (base - floor),
+      base,
+      stepped,
+    };
+    if (c.yacht) {
+      d.platform = 0.42 * floor;
+      if (d.platform < c.printer.wall_mm)
+        throw Error("Reduce cockpit depth to preserve the swim platform");
+      body = g.cut(
+        body,
+        g.box(0.007 * L, 0, d.platform, 0.11 * L, 1.2 * B, D * 2),
+      );
+    }
+    const pocket = (z, width) =>
+      g.box(x * L, 0, z, l * L, width, 2 * D, 0.12 * w * B);
+    body = stepped
+      ? g.cut(body, pocket(floor, 0.54 * w * B), pocket(d.well.ledge, w * B))
+      : g.cut(body, pocket(floor, w * B));
+  }
+  return body;
+}

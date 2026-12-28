@@ -1,0 +1,19 @@
+{
+  "dependencies": {
+    "fflate": "0.8.4",
+    "manifold-3d": "4.0.0",
+    "three": "0.187.0"
+  },
+  "type": "module",
+  "name": "marina-solidcore-fleet",
+  "private": true,
+  "scripts": {
+    "test": "node tests/settings.js && node tests/controls.js && node tests/variants.js && node tests/stress.js && node tests/archive.js && node tests/regression.js && node tests/topology.js",
+    "exports": "node tests/check.js . fine",
+    "build": "node scripts/distribution.js",
+    "test:dist": "node tests/browsers.js chromium --dist"
+  },
+  "devDependencies": {
+    "playwright": "1.66.1"
+  }
+}

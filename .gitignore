@@ -1,0 +1,9 @@
+node_modules/
+results/
+dist/
+release/
+target/
+.ruff_cache/
+__pycache__/
+*.log
+

@@ -1,0 +1,180 @@
+{
+  "schema_version": 1,
+  "family": "hard_chine",
+  "length_ft": 35.4,
+  "beam_ft": 12.62,
+  "scale": 150,
+  "freeboard_ft": 3.74,
+  "bow_rise": 0.486,
+  "stern_rise": 0.02,
+  "bow_rake": 0.09,
+  "stern_rake": 0.01,
+  "sloop": null,
+  "power": {
+    "style": "modern",
+    "mount": "transom",
+    "outboards": 3,
+    "size_percent": 89,
+    "spacing_in": 0,
+    "mount_offset_in": 0,
+    "tilt_deg": 21,
+    "cabin_height_ft": 4.6
+  },
+  "open_power": null,
+  "yacht": null,
+  "dinghy": null,
+  "trawler": null,
+  "catamaran": null,
+  "gear": {
+    "rails": true,
+    "rail_height_ft": 1.7,
+    "join_bow": false,
+    "rounded_bow": true,
+    "taper_bow": false,
+    "taper_stern": true,
+    "curved_taper": true,
+    "taper_percent": 25,
+    "hatch": true
+  },
+  "wire_mast": null,
+  "cat_rig": null,
+  "printer": {
+    "stem_width_mm": 0.4,
+    "wall_mm": 0.6,
+    "mast_mm": 0.8,
+    "boom_mm": 0.5,
+    "rail_mm": 0.32,
+    "post_mm": 0.4,
+    "max_span_mm": 10,
+    "chord_mm": 0.005,
+    "angle_rad": 0.035
+  },
+  "fittings": {
+    "kind": "hard_chine",
+    "gunwale": {
+      "enabled": true,
+      "width": 0.44,
+      "inset": 0.1
+    },
+    "anchor": {
+      "enabled": true,
+      "size": 100,
+      "position": 50,
+      "offset": 0
+    },
+    "bow_roller": {
+      "enabled": true,
+      "size": 100,
+      "position": 50,
+      "offset": 0
+    },
+    "windlass": {
+      "enabled": true,
+      "size": 100,
+      "position": 50,
+      "offset": 0
+    },
+    "foredeck": {
+      "enabled": true,
+      "pairs": 4,
+      "length": 96,
+      "gap": 0.18
+    },
+    "stripe": {
+      "enabled": true,
+      "level": 78,
+      "width": 0.24
+    },
+    "cleats": {
+      "enabled": true,
+      "size": 100,
+      "position": 2.9,
+      "spread": 46
+    },
+    "hatch": {
+      "hinges": true,
+      "pull": true,
+      "size": 100,
+      "position": 82.1
+    },
+    "motor": {
+      "side_vents": true,
+      "rear_intake": true,
+      "top_intake": true,
+      "side_trim": true
+    },
+    "upholstery": {
+      "enabled": true,
+      "roundness": 65
+    },
+    "recess": {
+      "portlights": 0.2,
+      "windshield": 0.189,
+      "sides": 0.2,
+      "aft": 0.231
+    },
+    "wipers": {
+      "enabled": true,
+      "size": 80,
+      "angle": 28,
+      "horizontal": 50,
+      "vertical": 20,
+      "top_mount": false,
+      "port": true,
+      "starboard": true
+    },
+    "window_frames": {
+      "enabled": true,
+      "width": 0.24,
+      "relief": 0.18,
+      "rounded_corners": true,
+      "side_dividers": true,
+      "divider_level": 68
+    },
+    "portlight_rims": {
+      "enabled": true,
+      "width": 0.246,
+      "relief": 0.18
+    },
+    "cushions": {
+      "enabled": true,
+      "size": 100
+    },
+    "backrests": {
+      "enabled": false
+    },
+    "slats": {
+      "enabled": true,
+      "count": 5,
+      "length": 100
+    },
+    "aft_windows": {
+      "enabled": true,
+      "size": 100
+    },
+    "radome": {
+      "enabled": true,
+      "size": 100,
+      "style": "dome",
+      "position": 38
+    },
+    "rod_holders": {
+      "enabled": false,
+      "size": 100,
+      "count": 4,
+      "angle": 18,
+      "span": 34,
+      "inset": 1.6
+    },
+    "skylight": {
+      "enabled": true,
+      "size": 100,
+      "position": 50
+    },
+    "runners": {
+      "enabled": true,
+      "length": 100,
+      "spacing": 100
+    }
+  }
+}

@@ -1,0 +1,98 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Marina · Build local distribution",
+      "type": "shell",
+      "command": "npm run build",
+      "problemMatcher": []
+    },
+    {
+      "label": "Marina · Test distribution in Chromium",
+      "type": "shell",
+      "command": "npm run test:dist",
+      "dependsOn": "Marina · Build local distribution",
+      "problemMatcher": []
+    },
+    {
+      "label": "Fleet · Browser checks",
+      "type": "shell",
+      "command": "node tests/browsers.js",
+      "problemMatcher": []
+    },
+    {
+      "label": "Fleet · Stage local portfolio files",
+      "type": "shell",
+      "command": "node integration/stage.js",
+      "problemMatcher": []
+    },
+    {
+      "label": "Fleet · Build isolated Astro preview",
+      "type": "shell",
+      "command": "./integration/check.ps1",
+      "problemMatcher": []
+    },
+    {
+      "label": "Fleet · Test Astro preview",
+      "type": "shell",
+      "command": "node tests/browsers.js --portfolio",
+      "problemMatcher": []
+    },
+    {
+      "label": "Fleet · Serve Astro preview",
+      "type": "shell",
+      "command": "& \"$HOME/Desktop/NScaleModelBoatGenerator/.venv/Scripts/python.exe\" -B -m http.server 8876 --bind 127.0.0.1 --directory results/astro-check/dist",
+      "problemMatcher": []
+    },
+    {
+      "label": "Fleet · Prepare compressed assets",
+      "type": "shell",
+      "command": "node tests/prepare.js",
+      "problemMatcher": []
+    },
+    {
+      "label": "Fleet · Stress test 2000 builds",
+      "type": "shell",
+      "command": "node tests/campaign.js",
+      "problemMatcher": []
+    },
+    {
+      "label": "Fleet · Benchmark and compare exports",
+      "type": "shell",
+      "command": "node --expose-gc tests/performance.js",
+      "problemMatcher": []
+    },
+    {
+      "label": "Fleet · Compare desktop surfaces",
+      "type": "shell",
+      "command": "node tests/parity.js ../../outputs results/review",
+      "problemMatcher": []
+    },
+    {
+      "label": "Fleet · Serve on localhost",
+      "type": "shell",
+      "command": "./serve.ps1",
+      "problemMatcher": []
+    },
+    {
+      "label": "Fleet · Build WASM",
+      "type": "shell",
+      "command": "./build.ps1",
+      "problemMatcher": [],
+      "group": {
+        "kind": "build",
+        "isDefault": true
+      }
+    },
+    {
+      "label": "Fleet · Verify all presets",
+      "type": "shell",
+      "command": "./verify.ps1",
+      "problemMatcher": [],
+      "group": {
+        "kind": "test",
+        "isDefault": true
+      }
+    }
+  ]
+}

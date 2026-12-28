@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, interactive-widget=resizes-content"
+    />
+    <meta
+      name="description"
+      content="Customize scale model boats and export printable STL files locally in your browser."
+    />
+    <title>Marina · SolidCore fleet</title>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <header>
+      <strong
+        ><svg
+          width="29"
+          height="23"
+          viewBox="0 0 29 23"
+          fill="none"
+          stroke="#5de6d1"
+          stroke-width="2"
+        >
+          <path
+            d="M1 5q4 -5 9 -1t9 0t9 0M1 12q4 -5 9 -1t9 0t9 0M1 19q4 -5 9 -1t9 0t9 0"
+          />
+        </svg>
+        Marina</strong
+      >
+      SolidCore fleet <small>● &nbsp; Browser workspace</small>
+    </header>
+    <aside id="setup" aria-label="Boat setup">
+      <div class="bar">
+        <h2>Boat setup</h2>
+        <button id="reset">Reset</button>
+      </div>
+      <button id="choose" aria-haspopup="dialog">Choose boat</button>
+      <div class="bar">
+        <button id="import">Import JSON</button
+        ><button id="save">Save JSON</button>
+      </div>
+      <input hidden type="file" id="file" accept=".json" />
+      <details id="fleet">
+        <summary>Random boat &amp; fleet export</summary>
+        <label>Boat selection<select id="mix"></select></label>
+        <div class="fields">
+          <label
+            >Seed<input id="seed" type="number" value="1234" required
+          /></label>
+          <label
+            >Boats (1–12)<input
+              id="count"
+              type="number"
+              value="3"
+              min="1"
+              max="12"
+              required
+          /></label>
+        </div>
+        <div class="bar">
+          <button id="random">Random boat</button
+          ><button id="batch">Export fleet ZIP</button>
+        </div>
+        <p>
+          Random boat uses the first boat in the fleet and advances the seed.
+          Fleet export uses the selected scale and preset defaults.
+        </p>
+      </details>
+      <form id="controls"></form>
+    </aside>
+    <main>
+      <div class="bar">
+        <div>
+          <small id="family"></small>
+          <h1>Loading fleet…</h1>
+        </div>
+        <button id="expand" aria-controls="setup" aria-expanded="true">
+          Expand
+        </button>
+        <button class="primary" id="export" disabled>
+          ↓ <span>Export </span>STL
+        </button>
+      </div>
+      <section aria-label="Preview">
+        <canvas aria-label="Boat preview"></canvas>
+        <output id="status" role="status">Starting local CAD engine…</output>
+        <nav aria-label="Camera"></nav>
+      </section>
+      <div>
+        <div id="report"></div>
+        <div id="advice" aria-live="polite"></div>
+      </div>
+      <footer>
+        Drag to orbit · Scroll to zoom · Right-drag to pan &nbsp; / &nbsp; Print
+        resolution is applied on export.
+      </footer>
+    </main>
+    <dialog>
+      <div class="bar">
+        <h2>Choose a boat</h2>
+        <button id="close">Close</button>
+      </div>
+      <div id="library"></div>
+    </dialog>
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>

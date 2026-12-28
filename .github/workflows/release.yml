@@ -1,0 +1,48 @@
+name: Publish distribution
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: publish-distribution
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: >-
+      vars.MARINA_RELEASE_ENABLED == 'true' &&
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: marina-dist
+          path: package
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
+      - name: Verify and publish the tested bytes
+        working-directory: package
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          SOURCE_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          set -euo pipefail
+          [[ "$SOURCE_SHA" =~ ^[0-9a-f]{40}$ ]]
+          sha256sum --check SHA256SUMS
+          test "$(unzip -p marina-dist.zip version.json | jq -r .commit)" = "$SOURCE_SHA"
+          if [[ "$(gh api "repos/$GH_REPO/commits/main" --jq .sha)" != "$SOURCE_SHA" ]]; then
+            echo "A newer commit superseded this build."
+            exit 0
+          fi
+          tag="build-$SOURCE_SHA"
+          if ! gh release view "$tag" >/dev/null 2>&1; then
+            gh release create "$tag" marina-dist.zip SHA256SUMS --target "$SOURCE_SHA" \
+              --title "Tested build ${SOURCE_SHA:0:7}" --notes "Marina static editor, verified by CI." --latest
+          fi
+

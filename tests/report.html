@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Marina · Geometry review</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f1f6f8;color:#143449;font:15px/1.5 system-ui}header{background:#113449;color:white;padding:18px 5vw}header strong{color:#66ead5;margin-right:18px}main{max-width:1180px;margin:auto;padding:3vw}h1{font-size:clamp(19px,3vw,30px);margin:0}h2{font-size:17px;margin:0}section{border:1px solid #cedfe7;border-radius:12px;background:white;padding:20px;margin:17px 0}.row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}small,p{color:#4f697d}b{display:block;font-size:23px}select{padding:9px;background:white;border:1px solid #a2c4d1;border-radius:6px;font:inherit;color:inherit}canvas{display:block;width:100%;background:#f6fafb;margin:15px 0;border-radius:8px}input{accent-color:#086c7b;width:100%}i{display:inline-block;height:11px;width:11px;border-radius:50%;margin:0 6px 0 10px}#stats div{min-width:140px}p{font-size:14px}#lines{max-height:55vh;object-fit:contain}
+</style>
+<header><strong>≈ Marina</strong>Geometry review &nbsp; / &nbsp; 1:160</header>
+<main>
+<div class="row"><h1>Desktop and browser models</h1><select id="boat" aria-label="Boat"></select></div>
+<section class="row" id="stats"></section>
+<section>
+<div class="row"><h2>Surface deviation</h2><select id="axis" aria-label="Projection"><option value="1">Top</option><option value="2">Side</option></select></div>
+<canvas id="plot" width="1600" height="640"></canvas>
+<div id="legend"></div>
+<p>Each dot measures the distance to the closest triangle on the other model. Larger deviations appear on top. The dashed line marks the selected section.</p>
+</section>
+<section>
+<div class="row"><h2 id="station"></h2><div><i style="background:#126f89"></i>Python <i style="background:#d35432"></i>SolidCore browser</div></div>
+<input id="slider" type="range" min="0" max="18" value="9" aria-label="Section along length">
+<canvas id="lines" width="1600" height="740"></canvas>
+<div id="area"></div>
+</section>
+<p>Distances use 4,096 area-stratified samples in each direction on the printed STL surfaces with no alignment or rescaling. The maximum is sampled. Section mismatch is the area belonging to only one model divided by the combined outline area, estimated at 512 scan lines per station. Summary values average 19 evenly spaced stations. Previous values use the earlier browser exports.</p>
+</main>
+<script>
+const data=/*DATA*/
+const $=id=>document.getElementById(id)
+for(const [key,m] of Object.entries(data))$('boat').add(new Option(m.label,key))
+$('boat').value='sailcat42'
+const colors=['#9cc1c8','#328694','#f0b435','#df6840','#97284e']
+$('legend').innerHTML=['0–0.05','0.05–0.2','0.2–0.5','0.5–1','Over 1 mm'].map((v,i)=>'<i style="background:'+colors[i]+'"></i>'+v).join('')
+function render(){
+const m=data[$('boat').value],axis=+$('axis').value,section=m.slices[$('slider').value]
+$('stats').innerHTML=['Mean distance','95th percentile','Sampled maximum','Section mismatch'].map((v,i)=>'<div>'+v+'<b>'+m.metrics[i]+(i===3?'%':' mm')+'</b><small>Previous &nbsp; '+(m.before[i]||'—')+'</small></div>').join('')
+function fit(canvas,items){
+ const ctx=canvas.getContext('2d'),w=canvas.width,h=canvas.height
+ ctx.resetTransform();ctx.clearRect(0,0,w,h)
+ let x=Infinity,y=x,X=-x,Y=-x
+ for(const [a,b] of items){x=Math.min(x,a);y=Math.min(y,b);X=Math.max(X,a);Y=Math.max(Y,b)}
+ const k=.91*Math.min(w/(X-x),h/(Y-y))
+ ctx.translate(w/2-k*(x+X)/2,h/2+k*(y+Y)/2);ctx.scale(k,-k)
+ return [ctx,k]
+}
+const [ctx,k]=fit($('plot'),m.points.map(p=>[p[0],p[axis]]))
+for(const p of m.points){
+ const j=[.05,.2,.5,1].filter(v=>p[3]>v).length
+ ctx.fillStyle=colors[j]
+ ctx.beginPath();ctx.arc(p[0],p[axis],(3+j*.55)/k,0,7);ctx.fill()
+}
+ctx.strokeStyle='#183246';ctx.lineWidth=2/k;ctx.setLineDash([8/k,8/k])
+const station=m.length*section.t/100
+ctx.beginPath();ctx.moveTo(station,-200);ctx.lineTo(station,200);ctx.stroke()
+$('station').textContent='Transverse section · '+section.t+'% from stern'
+$('area').textContent=section.gap+'% section mismatch at '+station.toFixed(2)+' mm'
+const vertices=[]
+for(const l of [section.a,section.b])for(let i=0;i<l.length;i+=2)vertices.push([l[i],l[i+1]])
+const [pen,s]=fit($('lines'),vertices)
+for(const l of [section.a,section.b]){
+ pen.strokeStyle=l===section.a?'#126f89':'#d35432'
+ pen.lineWidth=(l===section.a?6:3)/s
+ pen.beginPath()
+ for(let i=0;i<l.length;i+=4){pen.moveTo(l[i],l[i+1]);pen.lineTo(l[i+2],l[i+3])}
+ pen.stroke()
+}
+}
+for(const id of ['slider','boat','axis'])$(id).oninput=render
+render()
+</script>
+</html>
