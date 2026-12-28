@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "family": "traditional",
+  "length_ft": 25,
+  "beam_ft": 8.2,
+  "freeboard_ft": 2.2,
+  "bow_rise": 0.42,
+  "stern_rise": 0.18,
+  "bow_rake": 0.085,
+  "stern_rake": 0.075,
+  "sloop": {
+    "coachroof_ft": 1.55,
+    "mast_ratio": 1.12,
+    "cockpit_depth_ft": 1.45,
+    "boom_ratio": 0.36
+  },
+  "gear": {
+    "rail_height_ft": 2.0
+  }
+}

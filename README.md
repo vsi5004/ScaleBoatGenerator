@@ -1,6 +1,14 @@
 # Marina · SolidCore fleet
 
-Open the fleet folder in VS Code. Run **Fleet · Serve on localhost** and open [the editor](http://127.0.0.1:8874/). The supplied WASM modules are already built. Any static HTTP server serving the site directory with JavaScript and WASM MIME types works. The local helper uses the existing uv environment solely to serve files. Computation runs in the browser. The site can be served from a subdirectory.
+Install Node.js 22 or later and run these commands from the checkout.
+
+```sh
+npm ci
+npm run build
+npm start
+```
+
+Open [the editor](http://127.0.0.1:8874/). The development server binds to loopback. To serve the release output instead, run `npm start -- dist 8874`. The VS Code install, default build, serve and default test tasks run the same project commands.
 
 ## Editing
 
@@ -17,10 +25,11 @@ JSON import accepts the desktop presets and fully expanded settings. Save JSON r
 
 ## Reproduction
 
-Run **Fleet · Verify all presets** or ./verify.ps1 with Node and the desktop uv environment available. It compares compact and expanded configurations, seeded plans and control effects. It exercises scale endpoints and randomized fittings at preview resolution, tests an archive and writes full-resolution STLs to results for the desktop Trimesh checks. The optional command `node tests/compare.js path/to/reports` compares those STLs to existing desktop reports. To refresh the catalog use the desktop environment's Python with `-B catalog.py` from this directory. Preview images are copied separately into site/boats.
+Run `npm run verify` for regression checks and full-resolution exports of every preset. Validation reads the binary STL files, checks edge orientation, connected shells, dimensions and volume, and verifies the waterline. The compact presets and 16 seeded fleet plans in tests/fixtures were checked against Python before archival.
 
-The optional **Fleet · Build WASM** task uses Git and Docker to rebuild from the pinned SolidCore revision. Keep the parent build.ps1 and .cargo folder beside the fleet folder. The rebuild may download dependencies. Running the prebuilt editor needs no downloads. Dependency licenses and notices are in site.
+The optional Rust adapter rebuild uses Git, PowerShell and Docker. Run `./build.ps1` to fetch the pinned SolidCore source into .deps, compile the adapter and regenerate the compressed assets. The normal distribution build uses the checked-in WASM.
 
+The Python generator and its 17 reference STLs are archived at tag `python-reference-v1`, commit `5cdcf89`. To restore the standalone archive locally, clone Marina-Python-Reference.bundle and check out the tag. Its reference directory contains the meshes, original reports and SHA-256 manifest. Pass that directory to the optional surface comparison task.
 
 ## Browser performance and reliability
 
@@ -36,7 +45,7 @@ Use Node 22 or later from this folder. The additional VS Code tasks run the foll
 
 * `node tests/campaign.js 200` exercises 200 generated configurations per family across 11 scales. Every case goes through solid union and STL welding checks. Every tenth case uses print resolution. The logs record the seed and any invalid input draws retried during normalization. Pass an optional family expression as a second argument for a targeted repeat. Run `node tests/summary.js` after combining partial runs.
 * `node --expose-gc tests/performance.js` measures the WASM geometry pipeline in Node. Engine initialization is reported separately. One pass per preset includes disk reads and decompression of each bundle, excluding browser rendering, scheduling and network time. A separate kernel without prepacked data checks the SHA-256 of each STL in the same assembly order. The 600-edit run varies cruiser radar size and wiper angle. Memory measurements cover the Node process with both preview and print kernels loaded.
-* `node tests/parity.js ../../outputs results/review` compares verified exports with existing Python STL files named by preset key. Substitute your reference folder when running elsewhere. The standalone HTML report includes top and side projections and 19 transverse sections per model. Optional earlier browser STLs in results/before supply the historical comparison. Volume, sampled distance and slice overlap measure different aspects of agreement. None prove exact equivalence.
+* `node tests/parity.js path/to/archive/reference results/review` compares verified exports with existing Python STL files named by preset key. Substitute your reference folder when running elsewhere. The standalone HTML report includes top and side projections and 19 transverse sections per model. Optional earlier browser STLs in results/before supply the historical comparison. Volume, sampled distance and slice overlap measure different aspects of agreement. None prove exact equivalence.
 
 ## Mobile and portfolio review
 
@@ -45,7 +54,7 @@ On a small screen, use Expand to inspect the boat and Edit to restore the setup 
 The proposed portfolio route is `/tools/marina/`. The Astro page reuses the existing Base layout, navigation and theme controls. A same-origin iframe hosts the static editor at `/tools/marina-editor/`. The editor also works in a separate tab. No portfolio navigation links, site files or deployment workflows are changed by the staging script.
 
 * Run `node integration/stage.js` to create the two-folder overlay in results/portfolio. The source page is src/pages/tools/marina.astro. The static files under public/tools/marina-editor include the complete offline worker, WASM, preset bundles and attribution files.
-* Run `./integration/check.ps1` to build a local fixture from the installed portfolio layout, styles, logo, components and dependencies. It skips the analytics script in the isolated copy. The real portfolio controls its own analytics. The VS Code task **Fleet · Serve Astro preview** serves this build on loopback port 8876.
+* Run `./integration/check.ps1 -Portfolio path/to/portfolio` to build a local fixture from the installed portfolio layout, styles, logo, components and dependencies. It skips the analytics script in the isolated copy. The real portfolio controls its own analytics. The VS Code task **Fleet · Serve Astro preview** serves this build on loopback port 8876.
 * The hosting environment needs directory indexes, relative module requests, same-origin workers, WebAssembly and blob downloads. Serve .wasm as application/wasm and .js as JavaScript. The editor decompresses fleet.wasm.gz itself and handles already-decoded responses. Keep browser caches revalidating the unversioned scripts and asset manifest together.
 * For automated checks, run `npm ci` and `npx playwright install chromium firefox webkit` once. Run `node tests/browsers.js` and, after the Astro check, `node tests/browsers.js --portfolio`. Each test uses an ephemeral loopback server and blocks external requests. Reports and screenshots are saved under results/browsers. These are desktop browser engines with touch simulation, not physical iOS or Android devices.
 * The included geometry report compares this revision with the immediately preceding browser STLs. Pass their folder as the final optional argument to tests/parity.js to reproduce that baseline. The report uses the Python exports as the reference for both revisions.
@@ -56,6 +65,6 @@ This folder is the root of the standalone Marina repository. The portfolio owns 
 
 For local distribution checks use Node 22, npm ci, and npx playwright install chromium. Run npm test, npm run exports, npm run build and npm run test:dist. The build checks the supplied WASM and cached lofts, then creates release/marina-dist.zip and release/SHA256SUMS. It does not require CAD Python, Docker or publishing credentials. Send both files through the portfolio's scripts/prepare-marina.py as described in MARINA.md in that checkout. The local version marker is "local".
 
-CI uses the checked-in site directory, including built WASM. When changing Rust, regenerate and test those artifacts before publishing. The optional Rust compilation helper uses the surrounding solid-lab workspace. Pull requests and pushes to main build and test the static distribution. Only the artifact from a successful main push on the current main revision is eligible for publication. Set the Marina repository variable MARINA_RELEASE_ENABLED to true only when publication is wanted. The release workflow uses the commit SHA for build tags and versioned asset paths. It has no SSH credentials and performs no site deployment.
+CI uses the checked-in site directory, including built WASM. When changing Rust, regenerate and test those artifacts before publishing. Pull requests and pushes to main build and test the static distribution. Only the artifact from a successful main push on the current main revision is eligible for publication. Set the Marina repository variable MARINA_RELEASE_ENABLED to true only when publication is wanted. The release workflow uses the commit SHA for build tags and versioned asset paths. It has no SSH credentials and performs no site deployment.
 
 The portfolio checks public releases independently. Its separate MARINA_DEPLOY_ENABLED gate prevents deployment until explicitly enabled. The editor runs at /tools/marina-editor/ and the user-facing page stays at /tools/marina/.

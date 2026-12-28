@@ -1,0 +1,11 @@
+{
+  "schema_version": 1,
+  "family": "hard_chine",
+  "length_ft": 32,
+  "beam_ft": 11,
+  "freeboard_ft": 3.5,
+  "bow_rise": 0.48,
+  "stern_rise": 0.02,
+  "bow_rake": 0.09,
+  "stern_rake": 0.01
+}

@@ -1,4 +1,4 @@
-param([string]$Portfolio="$HOME/Desktop/Portfolio-Site")
+param([Parameter(Mandatory)][string]$Portfolio)
 $ErrorActionPreference="Stop"
 Set-Location (Split-Path $PSScriptRoot)
 node integration/stage.js

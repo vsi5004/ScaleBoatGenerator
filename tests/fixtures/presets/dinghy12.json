@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "family": "dinghy",
+  "length_ft": 12,
+  "beam_ft": 4.7,
+  "freeboard_ft": 1.52,
+  "stern_rake": 0.026,
+  "bow_rake": 0.07,
+  "stern_rise": 0.16,
+  "bow_rise": 0.42,
+  "dinghy": {
+    "seat_width_ft": 0.95,
+    "seat_height_ft": 0.62,
+    "floor_depth_ft": 1.03
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "family": "runabout",
+  "length_ft": 22,
+  "beam_ft": 7.6,
+  "freeboard_ft": 1.85,
+  "bow_rise": 0.23,
+  "bow_rake": 0.058,
+  "stern_rise": 0.03,
+  "stern_rake": 0.015,
+  "open_power": {
+    "outboards": 1,
+    "windshield_ft": 1.35
+  }
+}

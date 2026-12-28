@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "family": "trawler",
+  "length_ft": 36,
+  "beam_ft": 12.5,
+  "freeboard_ft": 3.8,
+  "bow_rise": 0.465,
+  "stern_rise": 0.08,
+  "bow_rake": 0.081,
+  "stern_rake": 0.012,
+  "trawler": {
+    "house_height_ft": 6.2,
+    "workdeck_depth_ft": 1.4,
+    "stack_height_ft": 2.4
+  },
+  "gear": {
+    "rail_height_ft": 2,
+    "hatch": true
+  }
+}

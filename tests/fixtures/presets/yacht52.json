@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "family": "motor_yacht",
+  "length_ft": 52,
+  "beam_ft": 15.6,
+  "freeboard_ft": 5.2,
+  "bow_rise": 0.38,
+  "stern_rise": 0.045,
+  "stern_rake": 0,
+  "bow_rake": 0.068,
+  "yacht": {
+    "saloon_height_ft": 6.9,
+    "arch_height_ft": 6.5,
+    "cockpit_depth_ft": 1.6
+  },
+  "gear": {"rail_height_ft": 2.2, "hatch": true}
+}

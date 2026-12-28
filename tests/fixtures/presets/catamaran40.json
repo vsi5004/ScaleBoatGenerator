@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "family": "catamaran",
+  "length_ft": 40,
+  "beam_ft": 19,
+  "freeboard_ft": 4.6,
+  "bow_rise": 0.22,
+  "stern_rise": 0.06,
+  "bow_rake": 0.035,
+  "stern_rake": 0.009,
+  "catamaran": {
+    "hull_beam_ft": 4.2,
+    "tunnel_height_ft": 2.6,
+    "saloon_height_ft": 6.6
+  }
+}

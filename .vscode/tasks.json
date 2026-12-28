@@ -2,10 +2,20 @@
   "version": "2.0.0",
   "tasks": [
     {
+      "label": "Marina · Install dependencies",
+      "type": "shell",
+      "command": "npm ci",
+      "problemMatcher": []
+    },
+    {
       "label": "Marina · Build local distribution",
       "type": "shell",
       "command": "npm run build",
-      "problemMatcher": []
+      "problemMatcher": [],
+      "group": {
+        "kind": "build",
+        "isDefault": true
+      }
     },
     {
       "label": "Marina · Test distribution in Chromium",
@@ -30,7 +40,11 @@
       "label": "Fleet · Build isolated Astro preview",
       "type": "shell",
       "command": "./integration/check.ps1",
-      "problemMatcher": []
+      "problemMatcher": [],
+      "args": [
+        "-Portfolio",
+        "${input:portfolioDirectory}"
+      ]
     },
     {
       "label": "Fleet · Test Astro preview",
@@ -41,7 +55,7 @@
     {
       "label": "Fleet · Serve Astro preview",
       "type": "shell",
-      "command": "& \"$HOME/Desktop/NScaleModelBoatGenerator/.venv/Scripts/python.exe\" -B -m http.server 8876 --bind 127.0.0.1 --directory results/astro-check/dist",
+      "command": "node scripts/serve.js results/astro-check/dist 8876",
       "problemMatcher": []
     },
     {
@@ -65,34 +79,48 @@
     {
       "label": "Fleet · Compare desktop surfaces",
       "type": "shell",
-      "command": "node tests/parity.js ../../outputs results/review",
-      "problemMatcher": []
+      "command": "node tests/parity.js",
+      "problemMatcher": [],
+      "args": [
+        "${input:referenceDirectory}",
+        "results/review"
+      ],
+      "dependsOn": "Fleet · Verify all presets"
     },
     {
       "label": "Fleet · Serve on localhost",
       "type": "shell",
-      "command": "./serve.ps1",
+      "command": "npm start",
       "problemMatcher": []
     },
     {
-      "label": "Fleet · Build WASM",
+      "label": "Marina · Recompile Rust adapter (Docker)",
       "type": "shell",
       "command": "./build.ps1",
       "problemMatcher": [],
-      "group": {
-        "kind": "build",
-        "isDefault": true
-      }
+      "group": "build"
     },
     {
       "label": "Fleet · Verify all presets",
       "type": "shell",
-      "command": "./verify.ps1",
+      "command": "npm run verify",
       "problemMatcher": [],
       "group": {
         "kind": "test",
         "isDefault": true
       }
+    }
+  ],
+  "inputs": [
+    {
+      "id": "referenceDirectory",
+      "type": "promptString",
+      "description": "Path to the reference folder from the tagged Python archive"
+    },
+    {
+      "id": "portfolioDirectory",
+      "type": "promptString",
+      "description": "Path to your portfolio checkout (optional Astro integration)"
     }
   ]
 }

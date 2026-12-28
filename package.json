@@ -8,10 +8,12 @@
   "name": "marina-solidcore-fleet",
   "private": true,
   "scripts": {
-    "test": "node tests/settings.js && node tests/controls.js && node tests/variants.js && node tests/stress.js && node tests/archive.js && node tests/regression.js && node tests/topology.js",
-    "exports": "node tests/check.js . fine",
+    "test": "node tests/settings.js tests/fixtures/presets && node tests/plans.js && node tests/controls.js && node tests/variants.js && node tests/stress.js && node tests/archive.js && node tests/regression.js && node tests/topology.js",
+    "exports": "node tests/check.js . fine && node tests/validate-exports.js",
     "build": "node scripts/distribution.js",
-    "test:dist": "node tests/browsers.js chromium --dist"
+    "test:dist": "node tests/browsers.js chromium --dist",
+    "start": "node scripts/serve.js",
+    "verify": "npm test && npm run exports"
   },
   "devDependencies": {
     "playwright": "1.66.1"

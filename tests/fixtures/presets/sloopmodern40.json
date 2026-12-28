@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "family": "modern",
+  "length_ft": 40,
+  "beam_ft": 13.4,
+  "freeboard_ft": 4,
+  "bow_rise": 0.21,
+  "stern_rise": 0.04,
+  "bow_rake": 0.012,
+  "stern_rake": 0.005,
+  "sloop": {
+    "coachroof_ft": 1.3,
+    "mast_ratio": 1.32,
+    "cockpit_depth_ft": 1.9,
+    "boom_ratio": 0.41
+  }
+}

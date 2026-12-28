@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "family": "sailing_catamaran",
+  "length_ft": 42,
+  "beam_ft": 23.5,
+  "freeboard_ft": 4.25,
+  "bow_rise": 0.19,
+  "stern_rise": 0.06,
+  "bow_rake": 0.016,
+  "stern_rake": 0.018,
+  "catamaran": {
+    "hull_beam_ft": 3.95,
+    "tunnel_height_ft": 2.45,
+    "saloon_height_ft": 6.25
+  },
+  "cat_rig": {
+    "mast_ratio": 1.24,
+    "boom_ratio": 0.39,
+    "boom_clearance_ft": 1.8
+  }
+}

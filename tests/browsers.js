@@ -1,8 +1,8 @@
 import { stl as validateSTL } from "../site/stl.js";
 import { chromium, firefox, webkit } from "playwright";
-import { createServer } from "node:http";
+import { staticServer } from "../scripts/static-server.js";
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
-import { extname, resolve, sep } from "node:path";
+import { resolve } from "node:path";
 import assert from "node:assert/strict";
 
 const embedded = process.argv.includes("--portfolio");
@@ -11,38 +11,7 @@ const base = dist ? "/tools/marina-editor/" : "/tools/marina/";
 const root = resolve(
   embedded ? "results/astro-check/dist" : dist ? "dist" : "site",
 );
-const mime = {
-  ".html": "text/html",
-  ".js": "text/javascript",
-  ".css": "text/css",
-  ".wasm": "application/wasm",
-  ".json": "application/json",
-  ".png": "image/png",
-  ".webp": "image/webp",
-};
-const server = createServer((req, res) => {
-  const path = new URL(req.url, "http://localhost").pathname;
-  const prefix = embedded ? "/" : base;
-  const file = resolve(
-    root,
-    decodeURIComponent(path.slice(prefix.length)) +
-      (path.endsWith("/") ? "index.html" : ""),
-  );
-  if (!path.startsWith(prefix) || !file.startsWith(root + sep)) {
-    res.writeHead(404).end();
-    return;
-  }
-  try {
-    const data = readFileSync(file);
-    res
-      .writeHead(200, {
-        "Content-Type": mime[extname(file)] || "application/octet-stream",
-      })
-      .end(data);
-  } catch {
-    res.writeHead(404).end();
-  }
-});
+const server = await staticServer(root, embedded ? "/" : base);
 await new Promise((done) => server.listen(0, "127.0.0.1", done));
 const origin = "http://127.0.0.1:" + server.address().port;
 mkdirSync("results/browsers", { recursive: true });

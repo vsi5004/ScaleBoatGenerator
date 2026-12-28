@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "family": "center_console",
+  "length_ft": 26,
+  "beam_ft": 8.8,
+  "freeboard_ft": 2.8,
+  "bow_rise": 0.42,
+  "bow_rake": 0.07,
+  "stern_rise": 0.03,
+  "stern_rake": 0.015,
+  "open_power": {
+    "outboards": 1,
+    "windshield_ft": 1.75
+  },
+  "gear": {
+    "rail_height_ft": 1.45,
+    "hatch": true
+  }
+}
