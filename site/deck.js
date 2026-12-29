@@ -124,11 +124,23 @@ function rails(g, d) {
   const end = o.join_bow ? 0.96 : 0.9 - margin;
   const span = end - start;
   const ease = (t) => (t >= 1 ? 1 : o.curved_taper ? t * (2 - t) : t);
+  // Follow the inset deck edge into a tangent bow return. Multiplying its
+  // breadth by a closing factor pinches both sides inward near the stem.
+  const shoulder = 0.82;
+  const widthAt = (t) => Math.max(0.05, breadth(t) - inset);
+  const width = widthAt(shoulder);
+  const slope = (widthAt(shoulder + 0.001) - widthAt(shoulder - 0.001)) / 0.002;
+  const controlX = o.rounded_bow ? end : (shoulder + end) / 2;
+  const controlY = Math.max(0.01, width + slope * (controlX - shoulder));
   const path = (u) => {
-    const round = o.join_bow && o.rounded_bow,
-      corner = round ? Math.max(0, (u - 0.86) / 0.14) : 0;
-    const t = start + span * (u - (0.14 * corner ** 3) / 3);
-    const y = Math.max(0.05, breadth(t) - inset);
+    let t = start + span * u;
+    let y = widthAt(t);
+    if (o.join_bow && t > shoulder) {
+      const v = (t - shoulder) / (end - shoulder);
+      const back = 1 - v;
+      t = back * back * shoulder + 2 * back * v * controlX + v * v * end;
+      y = back * back * width + 2 * back * v * controlY;
+    }
     const k = 100 / o.taper_percent;
     const factor = Math.min(
       o.taper_stern ? ease(u * k) : 1,
@@ -136,7 +148,7 @@ function rails(g, d) {
     );
     return [
       L * t,
-      y * (o.join_bow ? 1 - (round ? corner ** 3 : u ** 12) : 1),
+      y,
       deck(L * t) + (h + 0.08) * factor - 0.08,
     ];
   };

@@ -111,6 +111,12 @@ async function check(name, engine) {
     assert.ok(await page.locator("aside").isHidden());
     await page.locator("#expand").tap();
     const length = page.locator("#controls input[type=number]").first();
+    await length.fill("32.035");
+    await length.press("ArrowUp");
+    assert.equal(await length.inputValue(), "32.135");
+    await length.press("ArrowDown");
+    assert.equal(await length.inputValue(), "32.035");
+    await ready();
     await length.fill("0");
     await page.locator("output.error").waitFor();
     assert.ok(await page.locator("#export").isDisabled());

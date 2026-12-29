@@ -181,6 +181,36 @@ $("#export").onclick = () => {
   pending = { id: version, c: normalize(cat, c), exporting: true };
   start();
 };
+function configureNumber(input, schema, value) {
+  input.type = "number";
+  input.required = true;
+  const { minimum, exclusiveMinimum, maximum } = schema;
+  const integer = schema.type === "integer";
+  if ((minimum ?? exclusiveMinimum) >= 0)
+    input.inputMode = integer ? "numeric" : "decimal";
+  if (maximum != null) input.max = maximum;
+  if (integer) {
+    input.step = 1;
+    if (minimum != null) input.min = minimum;
+    if (exclusiveMinimum != null) input.min = Math.floor(exclusiveMinimum) + 1;
+    return;
+  }
+  const range = maximum - (minimum ?? exclusiveMinimum);
+  input.step = range <= 0.2 ? 0.001 : range <= 1 ? 0.01 : 0.1;
+  // A native min would anchor the spinner grid to the lower bound (e.g.
+  // 0.75 ft). Anchor it to the entered value so imported precision survives.
+  function syncStepBase() {
+    const n = input.valueAsNumber;
+    if (Number.isFinite(n)) input.defaultValue = input.value;
+    input.setCustomValidity(
+      n < minimum ? "Minimum: " + minimum :
+      n <= exclusiveMinimum ? "Must exceed " + exclusiveMinimum : "",
+    );
+  }
+  input.value = value;
+  syncStepBase();
+  input.addEventListener("input", syncStepBase);
+}
 function field(box, obj, k, p) {
   const s = spec(cat, p);
   const text = (
@@ -198,17 +228,7 @@ function field(box, obj, k, p) {
     input.checked = obj[k];
     label.prepend(input);
   } else {
-    if (!s.enum) {
-      input.type = "number";
-      // Signed controls need a keyboard with a minus key.
-      if (s.minimum >= 0)
-        input.inputMode = s.type === "integer" ? "numeric" : "decimal";
-      input.required = true;
-      input.step = s.type === "integer" ? 1 : "any";
-      if (s.minimum != null) input.min = s.minimum;
-      if (s.maximum != null) input.max = s.maximum;
-      if (s.exclusiveMinimum != null) input.min = s.exclusiveMinimum + 0.00001;
-    }
+    if (!s.enum) configureNumber(input, s, obj[k]);
     input.value = obj[k];
     label.append(input);
   }
