@@ -241,6 +241,7 @@ function field(box, obj, k, p) {
       : s.type === "boolean"
         ? input.checked
         : input.valueAsNumber;
+    if (obj === c.fittings?.bow_seating && k === "enabled") controls();
     edit(
       ["scale", "length_ft", "beam_ft", "freeboard_ft", "mast_ratio"].includes(
         k,
@@ -300,7 +301,11 @@ function controls() {
     field(hull, c, k, cat.schema.properties[k]);
   function group(name, obj, props) {
     const box = section(name);
-    for (const k of Object.keys(obj)) field(box, obj, k, props[k]);
+    for (const k of Object.keys(obj)) {
+      if (obj === c.gear && k === "hatch" && c.fittings?.bow_seating?.enabled) continue;
+      field(box, obj, k, props[k]);
+    }
+    return box;
   }
   function option(k, text, defaults) {
     const lab = el("label", text),
@@ -337,8 +342,17 @@ function controls() {
   };
   for (const [k, name] of Object.entries(groups))
     if (c[k]) group(name, c[k], fields(cat, k));
+  const seating = c.fittings?.bow_seating;
+  if (seating) {
+    const box = group("Bow seating", seating, cat.fitting_controls[c.family].bow_seating);
+    box.append(el("small", c.family === "runabout"
+      ? "Replaces foredeck boards, hatch and bow locker while enabled."
+      : "Replaces foredeck boards and hatch while enabled."));
+  }
   for (const [k, o] of Object.entries(c.fittings || {}))
-    if (k !== "kind")
+    if (k !== "kind" && k !== "bow_seating" &&
+        !(seating?.enabled && (k === "hatch" || k === "foredeck" ||
+          (k === "locker" && c.family === "runabout"))))
       group(
         k === "rod_holders" ? "Roof rod holders" : k === "radome" ? "Radar" : title(k),
         o,

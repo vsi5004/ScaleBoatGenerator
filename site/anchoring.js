@@ -96,7 +96,7 @@ export function groundTackle(g, d) {
     beamTop = z + thickness;
   }
   const start =
-    c.gear?.hatch && f.hatch
+    !d.bowWell && c.gear?.hatch && f.hatch
       ? Math.max(
           0.856,
           f.hatch.position / 100 + (0.0325 * f.hatch.size) / 100 + 0.003,

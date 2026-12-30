@@ -232,7 +232,7 @@ export function deckGear(g, d) {
       }
   rails(g, d);
   groundTackle(g, d);
-  if (c.gear?.hatch && f.hatch) {
+  if (!d.bowWell && c.gear?.hatch && f.hatch) {
     const x = (L * f.hatch.position) / 100;
     lid(g, "Hatch", f.hatch, x, 0, deck(x), 0.075 * L, 0.19 * B);
   }
@@ -250,7 +250,7 @@ export function deckGear(g, d) {
       );
     }
   const o = f.foredeck;
-  if (o?.enabled) {
+  if (o?.enabled && !d.bowWell) {
     const start =
       { runabout: 0.61, center_console: 0.72, motor_yacht: 0.705 }[c.family] ??
       0.766;
@@ -271,6 +271,16 @@ export function deckGear(g, d) {
       const board = g.loft(3, rows, 2);
       g.part("Foredeck", board, g.mirror(board));
     }
+  }
+  if (d.bowWell && f.bow_seating.pads) {
+    const { aft, fore, aftWidth, foreWidth, seat, floor, aisle } = d.bowWell;
+    const middle = (1 + aisle) / 2;
+    const angle = Math.atan2((foreWidth - aftWidth) * middle, fore - aft);
+    const pad = cushion(g, d, 0, 0, -0.04, 0.78 * (fore - aft),
+      0.86 * foreWidth * (1 - aisle), 0.04 + 0.24 * (seat - floor));
+    for (const sign of sides)
+      g.part("Bow seat cushions", g.move(g.turn(pad, 0, 0, sign * angle * 180 / Math.PI),
+        (aft + fore) / 2, sign * middle * (aftWidth + foreWidth) / 2, seat));
   }
   if (well)
     planks(

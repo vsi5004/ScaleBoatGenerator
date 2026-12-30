@@ -134,6 +134,31 @@ export function hullLights(g, d, body) {
   }
   return g.cut(body, ...tools);
 }
+// Round or bevel only the top perimeter. The original base still meets
+// the supports, and the flat centre stays at the roof hardware's datum.
+function roofBody(g, base, top, chamfer) {
+  const height = top[2] - base[2];
+  const edge = Math.min(0.65 * height, 0.8 * top[5], 0.035 * Math.min(top[3], top[4]));
+  const rows = [base];
+  const segments = chamfer ? 1 : 4;
+  for (let i = 0; i <= segments; i++) {
+    const angle = (i / segments) * Math.PI / 2;
+    const belowTop = edge * (1 - Math.sin(angle));
+    const inset = edge * (1 - Math.cos(angle));
+    const row = top.map((v, k) => v + (base[k] - v) * belowTop / height);
+    row[3] -= 2 * inset;
+    row[4] -= 2 * inset;
+    row[5] -= inset;
+    rows.push(row);
+  }
+  return g.loft(1, rows);
+}
+
+export function roofSlab(g, x, z, length, width, thickness, corner, chamfer = false) {
+  const base = [x, 0, z, length, width, corner];
+  return roofBody(g, base, [x, 0, z + thickness, length, width, corner], chamfer);
+}
+
 export function house(g, d, x, z, l, w, h, ports = false) {
   const { f } = d,
     frame = ports ? f.portlight_rims : f.window_frames;
@@ -155,10 +180,11 @@ export function house(g, d, x, z, l, w, h, ports = false) {
   const aftShift = cx - cl / 2 - x + l / 2;
   const angle = (delta) => (Math.atan2(delta, h) * 180) / Math.PI;
   const r = coach ? 0.18 * w : twin ? 0.047 * B : Math.min(w, l) * 0.105;
-  let body = g.loft(1, [
-    [x, 0, z, l, w, r],
-    [cx, 0, z + h, cl, cw, coach ? 0.14 * w : twin ? 0.045 * B : r],
-  ]);
+  const baseSection = [x, 0, z, l, w, r];
+  const topSection = [cx, 0, z + h, cl, cw, coach ? 0.14 * w : twin ? 0.045 * B : r];
+  let body = ports
+    ? roofBody(g, baseSection, topSection, !modern || !!c.trawler)
+    : g.loft(1, [baseSection, topSection]);
   const tools = [];
   function pane(face, u, a, b, key, wiper) {
     const depth = f.recess[key],

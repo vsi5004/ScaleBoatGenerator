@@ -153,7 +153,7 @@ export function normalize(cat, data) {
 
 function checkClearances(c) {
   const { hatch, locker, sun_pad, solar_panels, skylight, radome } = c.fittings;
-  if (c.gear?.hatch) {
+  if (c.gear?.hatch && !c.fittings.bow_seating?.enabled) {
     const back = hatch.position - 0.0325 * hatch.size;
     if (sun_pad?.enabled)
       check(back > 77.2, "Move the hatch forward to clear the sun pad");

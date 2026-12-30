@@ -140,6 +140,7 @@ export function hull(g, d) {
       ? g.cut(body, pocket(floor, 0.54 * w * B), pocket(d.well.ledge, w * B))
       : g.cut(body, pocket(floor, w * B));
   }
+  if (f.bow_seating?.enabled) body = bowSeatingWell(g, d, body);
   return body;
 }
 
@@ -179,4 +180,38 @@ export function deckSockets(g, d, body) {
     }
   }
   return g.cut(g.join(body, ...collars), ...drills);
+}
+
+// Two nested cuts leave the benches integral with the hull. Keep a solid
+// forepeak for anchor gear and a transverse rim behind the seating well.
+function bowSeatingWell(g, d, body) {
+  const { c, f, L, D, unit, deck, breadth } = d;
+  const o = f.bow_seating;
+  const start = { hard_chine: 0.758, center_console: 0.718, runabout: 0.644 }[c.family];
+  const aft = start * L, fore = 0.844 * L;
+  const aftWidth = 0.55 * breadth(start), foreWidth = 0.55 * breadth(fore / L);
+  const deckZ = deck(aft);
+  let floor = Math.max(c.printer.wall_mm, deckZ - o.depth_ft * unit);
+  // Sample the actual underbody along the flared sides, including the
+  // thinnest forward corners, before setting the horizontal floor level.
+  for (const t of [0, 0.25, 0.5, 0.75, 1]) {
+    const x = aft + t * (fore - aft);
+    const y = aftWidth + t * (foreWidth - aftWidth);
+    const hits = body.rayCast([x, y, 2 * D + deckZ], [x, y, -1]);
+    if (hits.length >= 2)
+      floor = Math.max(floor, hits.at(-1).position[2] + c.printer.wall_mm);
+  }
+  const seat = floor + (deckZ - floor) * 0.48;
+  const aisle = 1 - o.seat_width / 100;
+  const length = fore - aft;
+  const clipped = (width, z) => {
+    const a = aftWidth * width, b = foreWidth * width;
+    const k = Math.min(0.09 * length, 0.22 * b);
+    return g.plate([
+      [aft, -a+k], [aft+k, -a], [fore-k, -b], [fore, -b+k],
+      [fore, b-k], [fore-k, b], [aft+k, a], [aft, a-k],
+    ], z, 3 * D);
+  };
+  d.bowWell = { aft, fore, aftWidth, foreWidth, seat, floor, aisle };
+  return g.cut(body, clipped(1, seat), clipped(aisle, floor));
 }

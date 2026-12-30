@@ -10,7 +10,7 @@ import {
   samples,
   cushion,
 } from "./deck.js";
-import { hullLights, house, roofGear, screen } from "./house.js";
+import { hullLights, house, roofGear, roofSlab, screen } from "./house.js";
 import { outboards } from "./motor.js";
 
 function rig(g, d, z) {
@@ -217,9 +217,8 @@ function yacht(g, d, z) {
   }
   g.part(
     "Arch",
-    g.box(
+    roofSlab(g,
       0.232 * L,
-      0,
       z + h - c.printer.wall_mm,
       0.051 * L,
       0.607 * B,
@@ -317,7 +316,7 @@ function enclosed(g, d) {
     house(g, d, 0.463 * L, base - 0.65, 0.51 * L, 0.761 * B, height + 0.45);
     g.part(
       "Roof",
-      g.box(0.384 * L, 0, base + height - wall, 0.45 * L, 0.715 * B, wall, 0.5),
+      roofSlab(g, 0.384 * L, base + height - wall, 0.45 * L, 0.715 * B, wall, 0.5),
     );
     return yacht(g, d, base + height);
   }
@@ -348,14 +347,14 @@ function enclosed(g, d) {
     );
     g.part(
       "Aft roof",
-      g.box(
+      roofSlab(g,
         0.397 * L,
-        0,
         base + 0.67 * h - wall,
         0.195 * L,
         0.715 * B,
         wall + 0.16,
         0.21,
+        true,
       ),
     );
     roof = [0.593 * L, top, 0.264 * L, 0.674 * B];
@@ -383,14 +382,14 @@ function enclosed(g, d) {
   }
   g.part(
     "Roof",
-    g.box(
+    roofSlab(g,
       roof[0],
-      0,
       top - wall,
       roof[2],
       roof[3],
       wall,
       c.power ? 0.065 * B : 0.2,
+      !!c.trawler,
     ),
   );
   roofGear(g, d, ...roof);
@@ -472,7 +471,7 @@ function openPower(g, d) {
   const x = (run ? 0.604 : 0.528) * L;
   const a = f.locker,
     X = (L * a.position) / 100;
-  lid(
+  if (!run || !d.bowWell) lid(
     g,
     "Locker",
     a,
@@ -568,7 +567,7 @@ function openPower(g, d) {
             top - well.floor + 0.17,
           ),
         );
-    g.part("T-top", g.box(0.451 * L, 0, top, 0.332 * L, 0.49 * B, wall, 0.63));
+    g.part("T-top", roofSlab(g, 0.451 * L, top, 0.332 * L, 0.49 * B, wall, 0.63));
     roofGear(g, d, 0.451 * L, top + wall, 0.332 * L, 0.49 * B);
     const v = f.vent;
     if (v.enabled)
@@ -615,7 +614,7 @@ function twin(g, d, body) {
     wall = c.printer.wall_mm;
   g.part(
     "Roof",
-    g.box(0.435 * L, 0, top - wall, 0.49 * L, 0.61 * B, wall, 0.81),
+    roofSlab(g, 0.435 * L, top - wall, 0.49 * L, 0.61 * B, wall, 0.81),
   );
   const radius = Math.max(wall, h / 14, c.printer.post_mm) / 2;
   for (const s of sides)

@@ -34,6 +34,11 @@ for (const p of Object.values(cat.presets)) {
   g.finish(true);
   for (const [name, meta] of Object.entries(props)) {
     const o = c.fittings[name];
+    // Foredeck boards and the bow locker are replaced by the seating layout.
+    // Exercise each group in the layout in which its controls are visible.
+    if (c.fittings.bow_seating) c.fittings.bow_seating.enabled = name === "bow_seating";
+    const baseline = signature();
+    g.finish(true);
     for (const [k, s] of Object.entries(meta)) {
       const value = o[k];
       o[k] = s.enum
@@ -44,7 +49,7 @@ for (const p of Object.values(cat.presets)) {
             ? s.maximum
             : s.minimum;
       try {
-        if (signature() === ref) throw Error("No change");
+        if (signature() === baseline) throw Error("No change");
         count++;
       } catch (e) {
         console.error(c.family, name, k, e.message);
