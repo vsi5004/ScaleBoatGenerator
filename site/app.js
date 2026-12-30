@@ -340,7 +340,7 @@ function controls() {
   for (const [k, o] of Object.entries(c.fittings || {}))
     if (k !== "kind")
       group(
-        k === "radome" ? "Radar" : title(k),
+        k === "rod_holders" ? "Roof rod holders" : k === "radome" ? "Radar" : title(k),
         o,
         cat.fitting_controls[c.family][k],
       );

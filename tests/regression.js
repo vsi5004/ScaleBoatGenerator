@@ -5,7 +5,7 @@ import { assemble } from "../site/boats.js";
 import { stl } from "../site/stl.js";
 import { LoftCache } from "../site/cache.js";
 
-import { reference } from "../site/hull.js";
+import { reference, hull, deckSockets } from "../site/hull.js";
 import { deckGear } from "../site/deck.js";
 
 const cache = new LoftCache(8);
@@ -44,6 +44,37 @@ for (const rounded_bow of [false, true]) {
 
 const fixture = JSON.parse(readFileSync("tests/tilted-triple.json"));
 const g = await createKernel(readFileSync("site/fleet.wasm"));
+// Probe the exported solid along the socket axis. Deck holders must leave a
+// floor, and the roof bore must disappear when the configured wall cannot fit.
+for (const scale of [87, 160]) {
+  const c = structuredClone(cat.presets.cruiser32);
+  c.scale = scale;
+  c.printer.wall_mm = 0.4;
+  Object.assign(c.fittings.rod_holders, { enabled: true, angle: 0, diameter_in: 5 });
+  const sockets = c.fittings.deck_rod_holders;
+  sockets.enabled = true;
+  g.begin(c.printer, true);
+  const d = reference(c, cat);
+  const body = hull(g, d);
+  const drilled = deckSockets(g, d, body);
+  const t = sockets.position / 100;
+  const x = t * d.L;
+  const cap = d.f.gunwale;
+  const y = (d.breadth(t) - cap.inset - cap.width + d.well.w / 2) / 2;
+  for (const sign of [-1, 1]) {
+    const surface = solid =>
+      solid.rayCast([x, sign * y, 2 * d.D], [x, sign * y, -1])[0].position[2];
+    assert.ok(Math.abs(surface(body) - surface(drilled) - sockets.depth_in * d.unit / 12) < 0.03);
+  }
+  assemble(g, c, cat);
+  const holder = g.parts.get("Rod holders")[0];
+  const { min, max } = holder.boundingBox();
+  const center = [(min[0] + max[0]) / 2, (min[1] + max[1]) / 2];
+  const top = holder.rayCast([...center, max[2] + 1], [...center, min[2] - 1])[0].position[2];
+  assert.ok(scale === 87 ? top < max[2] - 0.2 : Math.abs(top - max[2]) < 0.001);
+  stl(g.printable().xyz);
+  g.finish(true);
+}
 g.begin(fixture.printer, false);
 g.part("Test", g.box(0, 0, 0, 1, 1, 1), g.box(5, 0, 0, 1, 1, 1));
 assert.throws(() => g.printable(), /Detached/);

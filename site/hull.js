@@ -142,3 +142,41 @@ export function hull(g, d) {
   }
   return body;
 }
+
+// Machine blind sockets into the outboard strip of the cockpit deck. A twin
+// uses the same local coordinates on the outer side of each mirrored demi-hull.
+export function deckSockets(g, d, body) {
+  const o = d.f?.deck_rod_holders;
+  if (!o?.enabled) return body;
+  const { L, unit, breadth, deck, c, well } = d;
+  const inch = unit / 12;
+  const collars = [], drills = [];
+  for (let i = 0; i < o.count; i++) {
+    const t = (o.position + (o.count > 1 ? o.run * i / (o.count - 1) : 0)) / 100;
+    const x = L * t;
+    const edge = breadth(t);
+    const inner = well ? well.w / 2 : 0;
+    const cap = d.f.gunwale;
+    const outer = edge - (cap?.enabled ? cap.inset + cap.width : 0);
+    const strip = outer - inner;
+    if (strip <= 0) continue;
+    const r = Math.min(o.diameter_in * inch / 2, 0.45 * strip);
+    const offset = outer - r - (strip - 2 * r) * o.inset / 100;
+    const z = deck(x);
+    const bore = 0.67 * r;
+    // Probe the hanging side of the hull under the bore before cutting. On
+    // a narrow or flared hull the available material can limit socket depth.
+    const hits = body.rayCast([x, offset + bore, z + 2], [x, offset + bore, -1]);
+    if (hits.length < 2) continue;
+    const top = hits[0].position[2];
+    const floor = Math.max(top - o.depth_in * inch, hits.at(-1).position[2] + c.printer.wall_mm);
+    const lip = Math.min(0.1, r * 0.3);
+    if (floor >= top) continue;
+    for (const sign of c.catamaran ? [1] : [-1, 1]) {
+      const y = sign * offset;
+      collars.push(g.cyl(x, y, top - r, r, r + lip));
+      drills.push(g.cyl(x, y, floor, bore, top - floor + lip + 0.5));
+    }
+  }
+  return g.cut(g.join(body, ...collars), ...drills);
+}

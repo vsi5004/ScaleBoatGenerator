@@ -27,6 +27,7 @@ for (const [name, p] of Object.entries(cat.presets)) {
       });
     const f = c.fittings;
     if (f?.rod_holders) f.rod_holders.enabled = true;
+    if (f?.deck_rod_holders) f.deck_rod_holders.enabled = true;
     if (f?.radome)
       Object.assign(f.radome, {
         style: scale === 87 ? "open_array" : "low_profile",

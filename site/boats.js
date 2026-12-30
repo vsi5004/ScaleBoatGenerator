@@ -1,5 +1,5 @@
 import { inspectStructure } from "./printability.js";
-import { reference, hull } from "./hull.js";
+import { reference, hull, deckSockets } from "./hull.js";
 import {
   deckGear,
   lid,
@@ -596,7 +596,8 @@ function twin(g, d, body) {
     throw Error("Lower the tunnel to preserve the minimum deck thickness");
   d.bridgeTop = z;
   const end = 0.8095;
-  g.part("Demi-hulls", ...sides.map((s) => g.move(body, 0, s * axis, 0)));
+  const starboard = g.move(deckSockets(g, d, body), 0, axis, 0);
+  g.part("Demi-hulls", starboard, g.mirror(starboard));
   g.part(
     "Bridge deck",
     g.box(
@@ -771,7 +772,10 @@ export function assemble(g, c, catalog, onHull) {
     body = hull(g, d);
   if (c.catamaran) twin(g, d, body);
   else if (c.dinghy) dinghy(g, d, body);
-  else g.part("Hull", c.yacht ? hullLights(g, d, body) : body);
+  else {
+    const fittedHull = deckSockets(g, d, body);
+    g.part("Hull", c.yacht ? hullLights(g, d, fittedHull) : fittedHull);
+  }
   g.inspection = inspectStructure(d, body);
   onHull?.();
   if (d.f) deckGear(g, d);

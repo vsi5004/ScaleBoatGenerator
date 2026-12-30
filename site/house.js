@@ -451,20 +451,17 @@ export function roofGear(g, d, x, z, l, w) {
   if (o?.enabled) {
     const span = (B * o.span) / 100,
       pitch = span / (o.count - 1);
-    const r = Math.min(
-      0.39 * pitch,
-      Math.max(0.44, (0.026 * B * o.size) / 100),
-    );
-    // Span limits outside diameter. Length remains adjustable on a narrow rack.
-    const height = (Math.max(0.44, 0.026 * B) * 4 * o.size) / 100;
+    const inch = (d.unit / 12) * (o.size / 100);
+    const r = Math.min(0.39 * pitch, (o.diameter_in * inch) / 2);
+    const height = o.height_in * inch;
     const X = x - l / 2 + (L * o.inset) / 100;
-    const socket = g.cut(
-      g.join(
-        g.cyl(0, 0, -r, r, height + r),
-        g.cyl(0, 0, height - 0.48 * r, 1.18 * r, 0.52 * r),
-      ),
-      g.cyl(0, 0, 0.31 * height, 0.62 * r, height),
-    );
+    // At small scales preserve the outside silhouette with a solid cylinder.
+    // Bore a socket only when both the lip and opening will resolve in print.
+    const wall = d.c.printer.wall_mm;
+    const bore = r - wall;
+    let socket = g.cyl(0, 0, -r, r, height + r);
+    if (2 * bore >= d.c.printer.rail_mm)
+      socket = g.cut(socket, g.cyl(0, 0, height * 0.3, bore, height));
     const tilted = g.turn(socket, 0, -o.angle, 0);
     g.part(
       "Rod rack",
