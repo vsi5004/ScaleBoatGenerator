@@ -1,6 +1,6 @@
 import * as T from "./three.module.js";
 import { OrbitControls } from "./OrbitControls.js";
-export function viewer(canvas) {
+export function viewer(canvas, onPick) {
   const scene = new T.Scene(),
     camera = new T.OrthographicCamera(-60, 60, 40, -40, 0.01, 3500);
   camera.up.set(0, 0, 1);
@@ -22,6 +22,38 @@ export function viewer(canvas) {
     (color) => new T.MeshStandardMaterial({ color, roughness: 0.62 }),
   );
   const meshes = new Map();
+  const raycaster = new T.Raycaster();
+  let tap, pendingClick = false;
+  canvas.addEventListener("pointerdown", e => {
+    pendingClick = false;
+    tap = e.isPrimary && e.button === 0 && !e.ctrlKey && !e.shiftKey && !e.metaKey
+      ? { id: e.pointerId, x: e.clientX, y: e.clientY }
+      : null;
+  });
+  canvas.addEventListener("pointermove", e => {
+    if (tap && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) > 5) tap = null;
+  });
+  canvas.addEventListener("pointercancel", () => { tap = null; pendingClick = false; });
+  canvas.addEventListener("pointerup", e => {
+    const click = tap;
+    tap = null;
+    pendingClick = click && e.pointerId === click.id &&
+      Math.hypot(e.clientX - click.x, e.clientY - click.y) <= 5;
+  });
+  canvas.addEventListener("click", e => {
+    if (!pendingClick) return;
+    pendingClick = false;
+    const rect = canvas.getBoundingClientRect();
+    raycaster.setFromCamera({
+      x: 2 * (e.clientX - rect.left) / rect.width - 1,
+      y: 1 - 2 * (e.clientY - rect.top) / rect.height,
+    }, camera);
+    const hit = raycaster.intersectObjects([...meshes.values()], false)[0];
+    if (!hit) return;
+    const { group, surfaces } = hit.object.userData;
+    const run = surfaces?.find(([first, end]) => first <= hit.faceIndex && hit.faceIndex < end);
+    onPick(group, run?.[2]);
+  });
   const bounds = new T.Box3();
   let view = "3D";
   function fit(next) {
@@ -70,7 +102,7 @@ export function viewer(canvas) {
     bounds.makeEmpty();
     let triangles = 0;
     for (const [group, items] of Object.entries(layers))
-      for (const { id, xyz } of items) {
+      for (const { id, xyz, surfaces } of items) {
         if (keep.has(id)) continue;
         keep.add(id);
         if (!meshes.has(id)) {
@@ -82,14 +114,16 @@ export function viewer(canvas) {
             group,
           )
             ? 2
-            : /Seat|Cushion|Roof|Hatch|Plank|Radar|T-top/.test(group)
+            : /Seat|seat|bench|Leaning post|Cushion|Roof|Hatch|Plank|Radar|T-top/.test(group)
               ? 1
               : 0;
           const mesh = new T.Mesh(geometry, palette[tone]);
           scene.add(mesh);
           meshes.set(id, mesh);
         }
-        const geom = meshes.get(id).geometry;
+        const mesh = meshes.get(id);
+        mesh.userData = { group, surfaces };
+        const geom = mesh.geometry;
         triangles += geom.attributes.position.count / 3;
         bounds.union(geom.boundingBox);
       }

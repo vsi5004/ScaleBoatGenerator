@@ -30,8 +30,10 @@ class Geometry {
     this.ids = new WeakMap();
     this.serial = 0;
     this.buffers = new WeakMap();
+    this.surfaceRuns = new WeakMap();
   }
-  begin(printer, quality) {
+  begin(printer, quality, picking = false) {
+    this.surfaceTags = picking ? new Map() : null;
     this.inspection = null;
     this.next = new Map();
     this.parts = new Map();
@@ -240,6 +242,14 @@ class Geometry {
     });
     if (!p.length || !p.every(Number.isFinite))
       throw Error("Empty mesh or invalid dimensions");
+    if (this.surfaceTags) {
+      const runs = [];
+      for (const [i, id] of m.runOriginalID.entries()) {
+        const section = this.surfaceTags.get(id);
+        if (section) runs.push([m.runIndex[i] / 3, (m.runIndex[i+1] ?? m.triVerts.length) / 3, section]);
+      }
+      if (runs.length) this.surfaceRuns.set(body, runs);
+    }
     this.buffers.set(body, p);
     return p;
   }
@@ -249,6 +259,7 @@ class Geometry {
       layers[name] = parts.map((p) => ({
         id: this.ids.get(p),
         xyz: this.triangles(p),
+        surfaces: this.surfaceRuns.get(p),
       }));
     return layers;
   }

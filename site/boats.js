@@ -1,3 +1,4 @@
+import { pickSurface } from "./picking.js";
 import { inspectStructure } from "./printability.js";
 import { reference, hull, deckSockets } from "./hull.js";
 import {
@@ -33,7 +34,7 @@ function rig(g, d, z) {
       (c.catamaran?.tunnel_height_ft || 0) * unit + p.wall_mm
     )
       throw Error("Reduce socket depth to preserve the hull floor");
-    const drill = g.cyl(x, 0, z - a.depth_mm, r, a.depth_mm + 10);
+    const drill = pickSurface(g, "wire_mast", g.cyl(x, 0, z - a.depth_mm, r, a.depth_mm + 10));
     for (const [name, parts] of g.parts)
       g.parts.set(
         name,
@@ -124,7 +125,7 @@ function seat(g, d, o, x, y, z, l, w, h) {
         ),
       );
     g.part(
-      "Seats",
+      o === d.f.rear_bench ? "Rear bench" : o === d.f.front_seats ? "Front seats" : "Leaning post",
       pad,
       cushion(
         g,
@@ -250,7 +251,7 @@ function yacht(g, d, z) {
   const bench = f.bridge_bench;
   if (bench.enabled)
     g.part(
-      "Seats",
+      "Bridge bench",
       cushion(
         g,
         d,
@@ -649,7 +650,7 @@ function twin(g, d, body) {
   if (f.rear_bench.enabled) {
     const width = (0.375 * B * f.rear_bench.size) / 100;
     g.part(
-      "Seats",
+      "Rear bench",
       cushion(g, d, 0.146 * L, 0, z - 0.2, 0.083 * L, width, 0.2 + 0.2 * h),
       cushion(
         g,

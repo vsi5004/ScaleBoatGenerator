@@ -498,9 +498,6 @@ dialog > .bar {
   canvas {
     height: calc(100% - 55px);
   }
-  output.ready {
-    display: none;
-  }
   main nav {
     bottom: 4px;
   }
@@ -520,6 +517,9 @@ dialog > .bar {
   canvas {
     height: calc(100% - 45px);
   }
+}
+output:empty, #advice:empty {
+  display: none;
 }
 #advice {
   font-size: 12px;

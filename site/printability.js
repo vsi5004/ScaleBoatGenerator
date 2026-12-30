@@ -3,7 +3,7 @@
 export function inspectStructure(d, body) {
   const { c, well, L, B, D, unit, rows } = d;
   const wall = c.printer.wall_mm,
-    notes = [],
+    warnings = [],
     measures = {};
   const limit = (name, value) => {
     if (!Number.isFinite(value) || value < wall - 0.001)
@@ -48,7 +48,7 @@ export function inspectStructure(d, body) {
     }
     measures["Cockpit side sample"] = min;
     if (min < wall)
-      notes.push(
+      warnings.push(
         "Cockpit side measures " +
           min.toFixed(2) +
           " mm at a sample, below the " +
@@ -64,12 +64,13 @@ export function inspectStructure(d, body) {
         Math.min(...rows.map((row) => row[2])) - unit * c.dinghy.floor_depth_ft,
       ),
     );
+  const notes = [...warnings];
   if (c.wire_mast) notes.push("Test the wire fit after clearing the socket.");
   else if (c.cat_rig || c.sloop)
     notes.push("Support the boom and handle the integral mast carefully.");
   if (c.gear?.rails || d.f?.side_rails?.enabled || d.f?.bridge_rails?.enabled)
     notes.push("Support the fine rails when slicing.");
-  return { measures, notes, length: L, beam: B, freeboard: D };
+  return { measures, notes, warnings, length: L, beam: B, freeboard: D };
 }
 
 // Vertical ray pairs find unsupported horizontal undersides separated by
@@ -93,14 +94,19 @@ export function inspectOverhangs(body, info, height) {
         }
       }
     }
-  const notes = [...info.notes];
+  const overhangWarnings = [];
   if (largest > 0.8)
-    notes.push(
+    overhangWarnings.push(
       "Check supports under the overhang " +
         ((location[0] / length) * 100).toFixed(0) +
         "% from the stern, with " +
         largest.toFixed(1) +
         " mm of clearance.",
     );
-  return { thickness_mm: info.measures, largestSampledGap_mm: largest, notes };
+  return {
+    thickness_mm: info.measures,
+    largestSampledGap_mm: largest,
+    notes: [...info.notes, ...overhangWarnings],
+    warnings: [...info.warnings, ...overhangWarnings],
+  };
 }

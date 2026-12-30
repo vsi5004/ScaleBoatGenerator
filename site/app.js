@@ -1,4 +1,5 @@
 import { plan } from "./plan.js";
+import { sectionForPart } from "./picking.js";
 import { viewer } from "./view.js";
 import { fields, normalize, spec } from "./settings.js";
 const $ = (s) => document.querySelector(s);
@@ -45,7 +46,7 @@ document.addEventListener("keydown", (e) => {
 const cat = await (await fetch("./catalog.json")).json();
 function startViewer() {
   try {
-    return viewer($("canvas"));
+    return viewer($("canvas"), selectPart);
   } catch (error) {
     status(
       "The 3D preview needs WebGL 2. Enable hardware acceleration or try another browser.",
@@ -98,6 +99,7 @@ function edit(reframe = false) {
   $("#family").textContent = cat.families[c.family] + " · 1:" + c.scale;
   $("h1").textContent =
     c.length_ft + "′ " + cat.labels[key].split("′ ")[1].split(" ·")[0];
+  $("#advice").textContent = "";
   status("Updating…", "busy");
   timer = setTimeout(
     () => {
@@ -129,46 +131,21 @@ worker.onmessage = ({ data: m }) => {
   }
   if (active.id === version) {
     if (active.exporting) lock(false);
-    const inspection = m.inspection || m.report?.inspection;
-    if (inspection) {
-      const values = Object.entries(
-        inspection.measures || inspection.thickness_mm,
-      ).map(([name, v]) => name + " " + v.toFixed(2) + " mm");
-      $("#advice").textContent = [...values, ...inspection.notes].join(" · ");
-    }
+    const inspection = m.report?.inspection ?? m.inspection;
+    if (inspection) $("#advice").textContent = inspection.warnings.join(" ");
     if (m.zip) {
       download("zip", m.zip, "fleet-" + active.batch.seed);
       status(active.batch.count + " boats checked and archived");
     } else if (m.error) status(m.error, "error");
     else if (m.bytes) {
       download("stl", m.bytes);
-      status(
-        "STL checked · " +
-          m.report.triangles.toLocaleString() +
-          " triangles · " +
-          (m.report.volume / 1000).toFixed(2) +
-          " mL",
-      );
+      status("STL exported");
     } else {
       const result = view.update(m.layers, reset);
       reset = false;
       built = version;
-      status(
-        Math.round(m.ms) +
-          " ms · " +
-          m.hits +
-          " reused operations · " +
-          m.restored +
-          " restored lofts · " +
-          m.lofts +
-          (m.lofts === 1 ? " new loft" : " new lofts"),
-        "ready",
-      );
-      $("#report").textContent =
-        dimension(result.size) +
-        "   ·   " +
-        result.triangles.toLocaleString() +
-        " preview triangles" +
+      status("");
+      $("#report").textContent = dimension(result.size) +
         (m.wire ? "   ·   Cut wire to " + m.wire.toFixed(2) + " mm" : "");
     }
     $("#export").disabled = built !== version;
@@ -181,6 +158,7 @@ $("#export").onclick = () => {
   pending = { id: version, c: normalize(cat, c), exporting: true };
   start();
 };
+const spacingInputs = new Set();
 function configureNumber(input, schema, value) {
   input.type = "number";
   input.required = true;
@@ -235,7 +213,16 @@ function field(box, obj, k, p) {
   input.title =
     s.description ||
     [s.minimum, s.maximum].filter((v) => v != null).join(" – ");
+  if (k === "max_span_mm") spacingInputs.add(input);
   input.oninput = () => {
+    if (k === "max_span_mm") {
+      for (const other of spacingInputs) {
+        if (other === input) continue;
+        other.value = input.value;
+        other.defaultValue = input.value;
+        other.setCustomValidity(input.validationMessage);
+      }
+    }
     obj[k] = s.enum
       ? input.value
       : s.type === "boolean"
@@ -262,12 +249,28 @@ function section(name, expanded = false) {
   }
   return box;
 }
+function selectPart(part, surface) {
+  if (!c || built !== version) return;
+  const key = surface ?? sectionForPart(part, c);
+  const fields = form.querySelector(`[data-section="${key}"]`);
+  const panel = fields?.closest("details");
+  if (!panel) return;
+  togglePreview(false);
+  panel.open = true;
+  const summary = panel.querySelector("summary");
+  const target = ["Stanchions", "Bridge rail posts"].includes(part)
+    ? fields.querySelector("input[data-spacing]") ?? summary
+    : summary;
+  target.focus({ preventScroll: true });
+  target.scrollIntoView({ block: "center" });
+}
 function controls() {
   const opened = new Set(
     [...form.querySelectorAll("details[open] summary")].map(
       (s) => s.textContent,
     ),
   );
+  spacingInputs.clear();
   form.replaceChildren();
   const main = section("", true);
   for (const k of ["length_ft", "beam_ft", "freeboard_ft"])
@@ -297,13 +300,23 @@ function controls() {
     }
   };
   const hull = section("Hull shape");
+  hull.dataset.section = "hull";
   for (const k of ["bow_rise", "stern_rise", "bow_rake", "stern_rake"])
     field(hull, c, k, cat.schema.properties[k]);
-  function group(name, obj, props) {
+  function group(key, name, obj, props) {
     const box = section(name);
+    box.dataset.section = key;
     for (const k of Object.keys(obj)) {
       if (obj === c.gear && k === "hatch" && c.fittings?.bow_seating?.enabled) continue;
       field(box, obj, k, props[k]);
+    }
+    if (["gear", "side_rails", "bridge_rails"].includes(key)) {
+      const spacing = field(box, c.printer, "max_span_mm", {
+        ...fields(cat, "printer").max_span_mm,
+        title: "Max post spacing (mm)",
+        description: "Maximum distance between supports on the printed model. Shorter spans add posts.",
+      });
+      spacing.querySelector("input").dataset.spacing = "";
     }
     return box;
   }
@@ -341,10 +354,10 @@ function controls() {
     yacht: "Flybridge",
   };
   for (const [k, name] of Object.entries(groups))
-    if (c[k]) group(name, c[k], fields(cat, k));
+    if (c[k]) group(k, name, c[k], fields(cat, k));
   const seating = c.fittings?.bow_seating;
   if (seating) {
-    const box = group("Bow seating", seating, cat.fitting_controls[c.family].bow_seating);
+    const box = group("bow_seating", "Bow seating", seating, cat.fitting_controls[c.family].bow_seating);
     box.append(el("small", c.family === "runabout"
       ? "Replaces foredeck boards, hatch and bow locker while enabled."
       : "Replaces foredeck boards and hatch while enabled."));
@@ -354,11 +367,12 @@ function controls() {
         !(seating?.enabled && (k === "hatch" || k === "foredeck" ||
           (k === "locker" && c.family === "runabout"))))
       group(
+        k,
         k === "rod_holders" ? "Roof rod holders" : k === "radome" ? "Radar" : title(k),
         o,
         cat.fitting_controls[c.family][k],
       );
-  group("Printer settings", c.printer, fields(cat, "printer"));
+  group("printer", "Printer settings", c.printer, fields(cat, "printer"));
   for (const group of form.querySelectorAll("details"))
     group.open = opened.has(group.firstChild.textContent);
 }

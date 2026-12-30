@@ -1,3 +1,4 @@
+import { pickSurface } from "./picking.js";
 import { sides, samples } from "./deck.js";
 
 // Each facade has local horizontal, vertical and outward coordinates.
@@ -122,7 +123,7 @@ export function hullLights(g, d, body) {
     );
     const radius = 0.073 * D,
       depth = f.recess.portlights;
-    const tool = face(g.cyl(0, 0, -depth, radius, depth + 1));
+    const tool = pickSurface(g, "recess", face(g.cyl(0, 0, -depth, radius, depth + 1)));
     tools.push(tool, g.mirror(tool));
     if (frame.enabled) {
       const ring = g.cut(
@@ -201,11 +202,11 @@ export function house(g, d, x, z, l, w, h, ports = false) {
           radius ? radius + pad : 0,
         ),
       );
-    const tool = blank(0, -depth, depth + 1);
+    const tool = pickSurface(g, key === "aft" ? "aft_windows" : "recess", blank(0, -depth, depth + 1));
     tools.push(tool);
     if (frame.enabled) {
       g.part(
-        "Window frames",
+        ports ? "Portlight rims" : key === "aft" ? "Aft window frames" : "Window frames",
         g.cut(blank(frame.width, -0.12, 0.12 + frame.relief), tool),
       );
       if (key === "sides" && frame.side_dividers)

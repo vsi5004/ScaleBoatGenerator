@@ -1,3 +1,4 @@
+import { pickSurface } from "./picking.js";
 // Eleven matched transverse sections. Every dimension past this point is in printed mm.
 export function reference(c, catalog) {
   const unit = 304.8 / c.scale,
@@ -94,7 +95,7 @@ export function hull(g, d) {
         [-0.18, 1],
       ].flatMap(([dy, s]) => [X, y + dy, Z + (s * stripe.width) / 2]);
     });
-    const tool = g.loft(3, guides, 3);
+    const tool = pickSurface(g, "stripe", g.loft(3, guides, 3));
     body = g.cut(body, tool, g.mirror(tool));
   }
   if (!f || c.catamaran) return body;
@@ -135,7 +136,7 @@ export function hull(g, d) {
       );
     }
     const pocket = (z, width) =>
-      g.box(x * L, 0, z, l * L, width, 2 * D, 0.12 * w * B);
+      pickSurface(g, key, g.box(x * L, 0, z, l * L, width, 2 * D, 0.12 * w * B));
     body = stepped
       ? g.cut(body, pocket(floor, 0.54 * w * B), pocket(d.well.ledge, w * B))
       : g.cut(body, pocket(floor, w * B));
@@ -175,8 +176,8 @@ export function deckSockets(g, d, body) {
     if (floor >= top) continue;
     for (const sign of c.catamaran ? [1] : [-1, 1]) {
       const y = sign * offset;
-      collars.push(g.cyl(x, y, top - r, r, r + lip));
-      drills.push(g.cyl(x, y, floor, bore, top - floor + lip + 0.5));
+      collars.push(pickSurface(g, "deck_rod_holders", g.cyl(x, y, top - r, r, r + lip)));
+      drills.push(pickSurface(g, "deck_rod_holders", g.cyl(x, y, floor, bore, top - floor + lip + 0.5)));
     }
   }
   return g.cut(g.join(body, ...collars), ...drills);
@@ -213,5 +214,5 @@ function bowSeatingWell(g, d, body) {
     ], z, 3 * D);
   };
   d.bowWell = { aft, fore, aftWidth, foreWidth, seat, floor, aisle };
-  return g.cut(body, clipped(1, seat), clipped(aisle, floor));
+  return g.cut(body, ...[clipped(1, seat), clipped(aisle, floor)].map(tool => pickSurface(g, "bow_seating", tool)));
 }

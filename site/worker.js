@@ -32,7 +32,7 @@ self.onmessage = async ({ data: { c, exporting, known, batch, key } }) => {
     }
     if (catMatches(catalog, key, c)) await preload(g, engine, key, exporting);
     if (!exporting) await history.restore(g.loftCache, c.family);
-    g.begin(c.printer, exporting);
+    g.begin(c.printer, exporting, !exporting);
     const first = !exporting && !known.length;
     const wire = assemble(
       g,

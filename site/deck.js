@@ -57,7 +57,7 @@ export function fence(g, d, o, x, y, z, l) {
     len = (l * o.length) / 100;
   for (const t of samples(Math.ceil(len / p.max_span_mm), (t) => t - 0.5))
     g.part(
-      "Stanchions",
+      "Bridge rail posts",
       g.cyl(
         x + t * len,
         y,

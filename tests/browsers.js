@@ -1,3 +1,4 @@
+import { checkPicking } from "./picking.js";
 import { stl as validateSTL } from "../site/stl.js";
 import { chromium, firefox, webkit } from "playwright";
 import { staticServer } from "../scripts/static-server.js";
@@ -66,7 +67,8 @@ async function check(name, engine) {
     }
     const ready = () => page.locator("#export:enabled").waitFor();
     await ready();
-    result.preview = await page.locator("#status").innerText();
+    assert.ok(await page.locator("#status").isHidden(), "Idle preview should be clear");
+    assert.ok(await page.locator("#advice").isHidden(), "Default cruiser has no print warnings");
     for (const [width, height] of [
       [390, 844],
       [320, 568],
@@ -106,6 +108,9 @@ async function check(name, engine) {
         JSON.stringify(layout),
       );
     }
+    await checkPicking(host, page);
+    await page.locator("#reset").click();
+    await ready();
     await host.setViewportSize({ width: 390, height: 844 });
     await page.locator("#expand").tap();
     assert.ok(await page.locator("aside").isHidden());
