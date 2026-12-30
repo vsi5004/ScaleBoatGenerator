@@ -37,3 +37,23 @@ jobs:
           path: results/browsers/
           if-no-files-found: ignore
 
+  rod-holder-stress:
+    name: Rod holder sockets and STL exports
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run test:sockets
+      - name: Save socket measurements and failing configurations
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rod-holder-stress-results
+          path: results/socket-stress/
+          if-no-files-found: error
+          retention-days: 14
