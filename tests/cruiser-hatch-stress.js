@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { assemble } from "../site/boats.js";
-import { hull, reference } from "../site/hull.js";
+import { hull, reference, cruiserCoach } from "../site/hull.js";
 import { createKernel } from "../site/kernel.js";
 import { sequence } from "../site/random.js";
 import { normalize } from "../site/settings.js";
@@ -37,6 +37,7 @@ function configuration(scale, trial, seed) {
 
 function inspect(c, solid, well, frame) {
   const { aft, fore, floor, seat } = well;
+  const face = cruiserCoach(reference(c, catalog));
   const tolerance = 0.002;
   const halfWidth = frame.max[1];
   const sillRise = frame.min[2] - floor;
@@ -47,8 +48,11 @@ function inspect(c, solid, well, frame) {
   const start = aft + tolerance;
   const end = aft + span / 2;
   const bottom = floor + tolerance;
-  const corridor = kernel.box((start + end) / 2, 0, bottom,
-    end - start, 2 * halfWidth, frame.max[2] - bottom);
+  const top = frame.max[2];
+  const corridor = kernel.move(kernel.turn(kernel.plate([
+    [face.frontAt(bottom)+tolerance,bottom], [end,bottom],
+    [end,top], [face.frontAt(top)+tolerance,top],
+  ], 0, 2 * halfWidth), 90, 0, 0), 0, halfWidth, 0);
   const overlap = solid.intersect(corridor);
   try { assert.ok(overlap.isEmpty(), "Bench or fitting intrudes into hatch approach"); }
   finally { overlap.delete(); }
@@ -69,8 +73,8 @@ function inspect(c, solid, well, frame) {
   for (const fraction of [-0.99,-0.5,0,0.5,0.99]) {
     const y = fraction * halfWidth;
     const z = floor + sillRise / 2;
-    const hit = solid.rayCast([end,y,z], [aft - 0.1,y,z])[0];
-    assert.ok(hit && Math.abs(hit.position[0] - aft) < tolerance, "Aisle blocked before sill");
+    const hit = solid.rayCast([end,y,z], [face.frontAt(z) - 0.1,y,z])[0];
+    assert.ok(hit && Math.abs(hit.position[0] - face.frontAt(z)) < tolerance, "Aisle blocked before sill");
     const x = aft + tolerance;
     const floorHit = solid.rayCast([x,y,z], [x,y,-1])[0];
     assert.ok(floorHit && Math.abs(floorHit.position[2] - floor) < tolerance, "Floor stops short of sill");

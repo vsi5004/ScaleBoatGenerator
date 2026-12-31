@@ -1,3 +1,4 @@
+import { cruiserCoach } from "./hull.js";
 import { pickSurface } from "./picking.js";
 import { sides, samples } from "./deck.js";
 
@@ -160,20 +161,17 @@ export function roofSlab(g, x, z, length, width, thickness, corner, chamfer = fa
   return roofBody(g, base, [x, 0, z + thickness, length, width, corner], chamfer);
 }
 
-function forwardCompanionway(g, d, cabin, cabinTop) {
-  const { aft, floor, aftWidth, aisle } = d.bowWell;
-  // Trim the raked cabin front back to the same plane as the footwell.
-  // Below deck the uncut hull is the lower part of the same bulkhead.
-  const trim = g.box(aft + d.L / 2, 0, floor - 1, d.L, 2 * d.B, cabinTop - floor + 2);
-  const body = g.cut(cabin, pickSurface(g, "bow_seating", trim));
-  if (!d.f.bow_seating.access_hatch) return body;
-
+function forwardCompanionway(g, d, cabinTop) {
+  const { floor, aftWidth, aisle } = d.bowWell;
+  const coach = cruiserCoach(d);
   const headroom = cabinTop - floor;
   const width = Math.min(2.2 * d.unit, 1.5 * aftWidth * aisle);
   const sill = Math.min(0.24 * d.unit, 0.12 * headroom);
-  const height = Math.min(4.2 * d.unit, 0.85 * headroom - sill);
+  const rise = Math.min(4.2 * d.unit, 0.80 * headroom - sill);
+  const height = rise * Math.hypot(1, coach.rake);
   const lip = Math.min(0.07 * width, 0.08 * height);
-  const face = facade(g, aft, 0, floor + sill + height / 2, 0);
+  const centerZ = floor + sill + rise / 2;
+  const face = facade(g, coach.frontAt(centerZ), 0, centerZ, 0, Math.atan(coach.rake) * 180 / Math.PI);
   const frame = g.cut(
     g.box(0, 0, -lip, width, height, 2 * lip, 1.5 * lip),
     g.box(0, 0, -2 * lip, width - 2 * lip, height - 2 * lip, 4 * lip, lip),
@@ -181,7 +179,6 @@ function forwardCompanionway(g, d, cabin, cabinTop) {
   const panel = g.box(0, 0, -lip, width - 2.8 * lip, height - 2.8 * lip, 1.6 * lip, lip);
   const latch = g.box(0.23 * width, 0, 0.4 * lip, 0.23 * width, lip, 1.1 * lip, 0.35 * lip);
   g.part("Cabin access hatch", face(frame), face(panel), face(latch));
-  return body;
 }
 
 export function house(g, d, x, z, l, w, h, ports = false) {
@@ -193,7 +190,8 @@ export function house(g, d, x, z, l, w, h, ports = false) {
   const twin = !!c.catamaran;
   // The upper outline shifts aft and narrows. Derive the glazing plane
   // from the same two sections so its blind recess stays normal to the wall.
-  const inset = coach ? l * (modern ? 0.16 : 0.07) : 0;
+  const cruiser = ports && c.power ? cruiserCoach(d) : null;
+  const inset = cruiser?.inset ?? (coach ? l * (modern ? 0.16 : 0.07) : 0);
   let top = [x - 0.0575 * l, 0.885 * l, w];
   if (ports) top = [x - 0.4 * inset, l - inset, coach ? 0.82 * w : w];
   else if (c.trawler) top = [0.595 * L, 0.22 * L, 0.58 * B];
@@ -205,7 +203,8 @@ export function house(g, d, x, z, l, w, h, ports = false) {
   const aftShift = cx - cl / 2 - x + l / 2;
   const angle = (delta) => (Math.atan2(delta, h) * 180) / Math.PI;
   const r = coach ? 0.18 * w : twin ? 0.047 * B : Math.min(w, l) * 0.105;
-  const baseSection = [x, 0, z, l, w, r];
+  const setback = cruiser?.baseSetback ?? 0;
+  const baseSection = [x - setback / 2, 0, z, l - setback, w, r];
   const topSection = [cx, 0, z + h, cl, cw, coach ? 0.14 * w : twin ? 0.045 * B : r];
   let body = ports
     ? roofBody(g, baseSection, topSection, !modern || !!c.trawler)
@@ -443,7 +442,7 @@ export function house(g, d, x, z, l, w, h, ports = false) {
     );
   }
   body = g.cut(body, ...tools);
-  if (ports && c.power && d.bowWell) body = forwardCompanionway(g, d, body, z + h);
+  if (ports && c.power && d.bowWell && f.bow_seating.access_hatch) forwardCompanionway(g, d, z + h);
   g.part(ports ? "Coachroof" : "Cabin", body);
 }
 export function roofGear(g, d, x, z, l, w) {

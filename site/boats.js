@@ -1,6 +1,6 @@
 import { pickSurface } from "./picking.js";
 import { inspectStructure } from "./printability.js";
-import { reference, hull, deckSockets } from "./hull.js";
+import { reference, hull, deckSockets, cruiserCoach } from "./hull.js";
 import {
   deckGear,
   lid,
@@ -360,16 +360,8 @@ function enclosed(g, d) {
     );
     roof = [0.593 * L, top, 0.264 * L, 0.674 * B];
   } else {
-    house(
-      g,
-      d,
-      0.522 * L,
-      base - 0.48,
-      0.45 * L,
-      0.73 * B,
-      0.49 * h + 0.48,
-      true,
-    );
+    const coach = cruiserCoach(d);
+    house(g, d, coach.x, coach.z, coach.length, 0.73 * B, coach.height, true);
     house(
       g,
       d,

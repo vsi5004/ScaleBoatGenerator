@@ -78,6 +78,20 @@ export function reference(c, catalog) {
     profiles: catalog.profiles,
   };
 }
+// Keep the roof outline fixed. Pull the foot of the lower cabin face aft
+// on the seating layout, then continue its incline down to the hatch sill.
+export function cruiserCoach(d) {
+  const x = 0.522 * d.L, length = 0.45 * d.L;
+  const z = d.deck(0.43 * d.L) - 0.48;
+  const height = 0.49 * d.c.power.cabin_height_ft * d.unit + 0.48;
+  const inset = 0.16 * length;
+  const run = 0.9 * inset;
+  const baseSetback = d.f?.bow_seating?.enabled ? 0.36 * run : 0;
+  const rake = (run - baseSetback) / height;
+  const frontAt = level => x + length / 2 - baseSetback - rake * (level - z);
+  return { x, length, z, height, inset, baseSetback, rake, frontAt };
+}
+
 export function hull(g, d) {
   const { c, rows, f, L, B, D, unit, deck } = d;
   let body = g.loft(0, rows, 3);
@@ -189,7 +203,8 @@ export function deckSockets(g, d, body) {
 function bowSeatingWell(g, d, body) {
   const { c, f, L, D, unit, deck, breadth } = d;
   const o = f.bow_seating;
-  const start = { hard_chine: 0.675, center_console: 0.718, runabout: 0.644 }[c.family];
+  if (c.power) return cruiserBowWell(g, d, body);
+  const start = c.family === "center_console" ? 0.718 : 0.644;
   const aft = start * L, fore = 0.844 * L;
   const aftWidth = 0.55 * breadth(start), foreWidth = 0.55 * breadth(fore / L);
   const deckZ = deck(aft);
@@ -216,4 +231,58 @@ function bowSeatingWell(g, d, body) {
   };
   d.bowWell = { aft, fore, aftWidth, foreWidth, seat, floor, aisle };
   return g.cut(body, ...[clipped(1, seat), clipped(aisle, floor)].map(tool => pickSurface(g, "bow_seating", tool)));
+}
+
+// Intersect the pocket with the space ahead of the cabin face. Cutting the
+// hull this way exposes the original sloping cabin instead of trimming it.
+function cruiserBowWell(g, d, body) {
+  const { L, B, D, f, c, unit, deck, breadth } = d;
+  const coach = cruiserCoach(d);
+  const fore = 0.844 * L;
+  const deckZ = deck(coach.frontAt(coach.z));
+  const wall = c.printer.wall_mm;
+  // Keep enough length for feet at the deepest point of a strongly raked face.
+  const floor = Math.max(wall, deckZ - f.bow_seating.depth_ft * unit,
+    coach.z + (coach.frontAt(coach.z) - (fore - 0.057 * L)) / coach.rake);
+  const seat = floor + 0.48 * (deckZ - floor);
+  const aft = coach.frontAt(floor), padAft = coach.frontAt(seat);
+  const back = coach.frontAt(coach.z + coach.height);
+  const aisle = 1 - f.bow_seating.seat_width / 100;
+  const cap = f.gunwale;
+  const post = c.gear?.rails ? Math.max(c.printer.post_mm / 2,
+    c.printer.rail_mm / 2 + 0.04, c.gear.rail_height_ft * unit / 30) : 0;
+  const rim = Math.max(wall, (cap?.enabled ? cap.width + cap.inset : 0.45) + 2 * post + 0.3);
+
+  // Size the benches from the real outer skin at bench level, and the narrower
+  // aisle from the skin at floor level. Leave stock both below and beside them.
+  function availableWidth(x) {
+    const limits = [breadth(x / L) - rim];
+    for (const [z, fraction] of [[seat, 1], [floor, aisle]]) {
+      const hit = body.rayCast([x,B,z-wall+0.001], [x,0,z-wall+0.001])[0];
+      if (hit) limits.push((hit.position[1] - wall) / fraction);
+    }
+    return Math.min(...limits);
+  }
+  const left = availableWidth(back), right = availableWidth(fore);
+  const linearWidth = x => left + (right - left) * (x - back) / (fore - back);
+  let allowance = 0;
+  for (let i = 1; i < 16; i++) {
+    const x = back + (fore - back) * i / 16;
+    allowance = Math.max(allowance, linearWidth(x) - availableWidth(x));
+  }
+  const width = x => linearWidth(x) - allowance;
+  const lower = floor - 1, upper = deckZ + D + 1;
+  const behind = g.move(g.turn(g.plate([
+    [-L, lower], [coach.frontAt(lower), lower], [coach.frontAt(upper), upper], [-L, upper],
+  ], 0, 2 * B), 90, 0, 0), 0, B, 0);
+  const pocket = (fraction, z) => {
+    const a = width(back) * fraction, b = width(fore) * fraction;
+    const corner = Math.min(0.08 * (fore - aft), 0.16 * b);
+    const prism = g.plate([[back,-a],[fore-corner,-b],[fore,-b+corner],
+      [fore,b-corner],[fore-corner,b],[back,a]], z, upper - z);
+    return pickSurface(g, "bow_seating", g.cut(prism, behind));
+  };
+  d.bowWell = { aft, fore, aftWidth: width(aft), foreWidth: width(fore),
+    padAft, padWidth: width(padAft), floor, seat, aisle };
+  return g.cut(body, pocket(1, seat), pocket(aisle, floor));
 }

@@ -273,7 +273,8 @@ export function deckGear(g, d) {
     }
   }
   if (d.bowWell && f.bow_seating.pads) {
-    const { aft, fore, aftWidth, foreWidth, seat, floor, aisle } = d.bowWell;
+    const { padAft: aft = d.bowWell.aft, padWidth: aftWidth = d.bowWell.aftWidth,
+      fore, foreWidth, seat, floor, aisle } = d.bowWell;
     const middle = (1 + aisle) / 2;
     const angle = Math.atan2((foreWidth - aftWidth) * middle, fore - aft);
     const pad = cushion(g, d, 0, 0, -0.04, 0.78 * (fore - aft),

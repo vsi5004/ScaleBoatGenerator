@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { assemble } from "../site/boats.js";
-import { hull, reference } from "../site/hull.js";
+import { hull, reference, cruiserCoach } from "../site/hull.js";
 import { createKernel } from "../site/kernel.js";
 import { normalize } from "../site/settings.js";
 import { stl } from "../site/stl.js";
@@ -36,13 +36,24 @@ for (const id of ["console26", "runabout22", "cruiser32"]) {
     if (cruiser) {
       const coach = g.parts.get("Coachroof")[0];
       const hatch = g.parts.get("Cabin access hatch")[0].boundingBox();
-      assert.ok(hatch.min[0] < aft && hatch.max[0] > aft, "Frame must bed into bulkhead");
-      assert.ok(Math.abs(coach.boundingBox().max[0] - aft) < 0.002);
+      const face = cruiserCoach(d);
+      const original = cruiserCoach({ ...d, f: { ...d.f, bow_seating: { enabled: false } } });
+      assert.ok(face.rake > 0 && face.rake < original.rake);
+      assert.ok(Math.abs(face.frontAt(face.z + face.height) - original.frontAt(face.z + face.height)) < 1e-6);
+      assert.ok(face.frontAt(floor) < original.frontAt(floor), "Sill must leave more footroom");
+      const xs = [0.35,0.68].map(t => {
+        const z = face.z + t * face.height;
+        const hit = coach.rayCast([fore,0,z],[0,0,z])[0];
+        assert.ok(Math.abs(hit.position[0] - face.frontAt(z)) < 0.005, "Cabin front and hatch approach share the steeper rake");
+        return hit.position[0];
+      });
+      assert.ok(xs[1] < xs[0]);
+      assert.ok(aftWidth > 0.55 * d.breadth(aft / d.L), "Widen the seating to the side decks");
       assert.ok(hatch.min[2] > floor && hatch.min[2] < seat, "Sill accessible from aisle");
       assert.ok(hatch.max[1] < aftWidth * aisle, "Benches must clear doorway");
-      const approach = body.rayCast([fore - 0.1, 0, (floor + hatch.min[2]) / 2],
-        [aft - 0.1, 0, (floor + hatch.min[2]) / 2]);
-      assert.ok(approach.length && Math.abs(approach[0].position[0] - aft) < 0.002,
+      const level = (floor + hatch.min[2]) / 2;
+      const approach = body.rayCast([fore - 0.1, 0, level], [face.frontAt(level) - 0.1, 0, level]);
+      assert.ok(approach.length && Math.abs(approach[0].position[0] - face.frontAt(level)) < 0.002,
         "Aisle must reach the bulkhead without a strip of raised deck");
     }
     assert.equal(g.parts.has("Bow seat cushions"), pads);
