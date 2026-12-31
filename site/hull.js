@@ -204,11 +204,13 @@ function bowSeatingWell(g, d, body) {
   const { c, f, L, D, unit, deck, breadth } = d;
   const o = f.bow_seating;
   if (c.power) return cruiserBowWell(g, d, body);
-  const start = c.family === "center_console" ? 0.718 : 0.644;
+  const cockpit = c.family === "center_console" ? d.well : null;
+  // Overlap the cockpit cut slightly so the center aisle opens directly onto it.
+  const start = cockpit ? (cockpit.x + cockpit.l / 2) / L - 0.002 : 0.644;
   const aft = start * L, fore = 0.844 * L;
   const aftWidth = 0.55 * breadth(start), foreWidth = 0.55 * breadth(fore / L);
   const deckZ = deck(aft);
-  let floor = Math.max(c.printer.wall_mm, deckZ - o.depth_ft * unit);
+  let minimumFloor = c.printer.wall_mm;
   // Sample the actual underbody along the flared sides, including the
   // thinnest forward corners, before setting the horizontal floor level.
   for (const t of [0, 0.25, 0.5, 0.75, 1]) {
@@ -216,8 +218,12 @@ function bowSeatingWell(g, d, body) {
     const y = aftWidth + t * (foreWidth - aftWidth);
     const hits = body.rayCast([x, y, 2 * D + deckZ], [x, y, -1]);
     if (hits.length >= 2)
-      floor = Math.max(floor, hits.at(-1).position[2] + c.printer.wall_mm);
+      minimumFloor = Math.max(minimumFloor, hits.at(-1).position[2] + c.printer.wall_mm);
   }
+  let floor = Math.max(minimumFloor, deckZ - o.depth_ft * unit);
+  // Treat up to two full-size inches as a flush threshold where the hull permits.
+  if (cockpit && cockpit.floor >= minimumFloor && Math.abs(cockpit.floor - floor) <= unit / 6)
+    floor = cockpit.floor;
   const seat = floor + (deckZ - floor) * 0.48;
   const aisle = 1 - o.seat_width / 100;
   const length = fore - aft;

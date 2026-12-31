@@ -7,7 +7,7 @@ export function pickSurface(g, section, solid) {
 }
 
 const sections = {
-  "Bridge rail posts": "bridge_rails", Roof: "printer", "Aft roof": "printer", "T-top": "printer",
+  "Bridge rail posts": "bridge_rails", "T-top": "printer",
   "Cabin access hatch": "bow_seating",
   "Bow seat cushions": "bow_seating", "Rod holders": "rod_holders", "Rod rack": "rod_holders",
   Radar: "radome", Planking: "cockpit_planks", Trim: "windscreen_trim",
@@ -20,7 +20,16 @@ const sections = {
   "Bridge deck": "catamaran", Crossbeam: "catamaran", Hull: "hull",
 };
 
-export function sectionForPart(name, c) {
+export function sectionForPart(name, c, surface) {
+  if (surface) {
+    return ({ sloop: "sloop_cockpit", yacht: "yacht_cockpit", trawler: "trawler_deck",
+      open_power: "hull", power: "hull" })[surface] ?? surface;
+  }
+  if (["Outboards", "Mounts", "Clamp plates"].includes(name)) return "outboards";
+  if (["Coachroof", "Roof", "Aft roof", "Cabin"].includes(name)) {
+    if (c.sloop) return "sloop_house";
+    if (c.catamaran) return "cat_house";
+  }
   const key = sections[name] ?? name.toLowerCase().replaceAll(" ", "_");
   if (c.fittings?.[key] || c[key] || key === "hull") return key;
   if (name === "Stanchions" || name === "Guardrails" || name === "Railings")

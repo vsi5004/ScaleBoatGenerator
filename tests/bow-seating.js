@@ -9,7 +9,9 @@ import { stl } from "../site/stl.js";
 const cat = JSON.parse(readFileSync("site/catalog.json"));
 const g = await createKernel(readFileSync("site/fleet.wasm"));
 for (const id of ["console26", "runabout22", "cruiser32"]) {
-  for (const [scale, depth, width, pads] of [[87, 0.6, 28, false], [160, 1.2, 38, true], [220, 2, 48, true]]) {
+  const cases = [[87, 0.6, 28, false], [160, 1.2, 38, true], [220, 2, 48, true]];
+  if (id === "console26") cases.push([160, 1.8, 38, true]);
+  for (const [scale, depth, width, pads] of cases) {
     const c = structuredClone(cat.presets[id]);
     c.scale = scale;
     c.gear ??= structuredClone(cat.presets.cruiser32.gear);
@@ -19,6 +21,19 @@ for (const id of ["console26", "runabout22", "cruiser32"]) {
     const body = hull(g, d);
     const { aft, fore, aftWidth, foreWidth, floor, seat, aisle } = d.bowWell;
     assert.ok(seat > floor && seat < d.deck(aft));
+    if (id === "console26") {
+      const cockpitEnd = d.well.x + d.well.l / 2;
+      const start = cockpitEnd - 0.02 * d.L, end = aft + 0.03 * d.L;
+      const z = Math.max(d.well.floor, floor) + 0.01;
+      for (const y of [-0.7, 0, 0.7].map(f => f * aisle * aftWidth)) {
+        assert.equal(body.rayCast([start,y,z], [end,y,z]).length, 0, "Raised divider across bow aisle");
+        for (const [x, expected] of [[start, d.well.floor], [end, floor]]) {
+          const top = body.rayCast([x,y,3 * d.D], [x,y,-1])[0];
+          assert.ok(Math.abs(top.position[2] - expected) < 0.002);
+        }
+      }
+      if (depth === 1.8) assert.equal(floor, d.well.floor, "Near-level decks should meet flush");
+    }
     for (const t of [0.12, 0.5, 0.88]) {
       const x = aft + t * (fore - aft);
       const width = aftWidth + t * (foreWidth - aftWidth);

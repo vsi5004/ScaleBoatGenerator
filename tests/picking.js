@@ -34,7 +34,7 @@ export async function checkPicking(host, editor) {
     await host.touchscreen.tap(point.x,point.y);
   }
   const selected = async key => assert.equal(await editor.locator(
-    'details[open] > summary:focus + [data-section="'+key+'"]').count(),1,key);
+    'details[open] [data-section="'+key+'"]:focus').count(),1,key);
   const radar = g.parts.get("Radar")[0].boundingBox();
   await tap((radar.min[0]+radar.max[0])/2,0);
   await selected("radome");
@@ -48,7 +48,7 @@ export async function checkPicking(host, editor) {
   await ready();
   const printer = editor.locator('[data-section="printer"] label').filter({hasText:"Max Span"}).locator("input");
   assert.equal(await printer.inputValue(),"5.5");
-  await editor.getByText("Bow seating",{exact:true}).click();
+  await editor.getByText("Seating & upholstery",{exact:true}).click();
   await editor.getByLabel("Recess bow and fit seats").check();
   await ready();
   const d=reference(c,cat);
@@ -60,7 +60,7 @@ export async function checkPicking(host, editor) {
   await host.mouse.move(pt.x+18,pt.y+12,{steps:3});
   await host.mouse.move(pt.x,pt.y,{steps:3});
   await host.mouse.up();
-  assert.equal(await editor.locator('details > summary:focus').count(),0);
+  assert.equal(await editor.locator('fieldset[data-section]:focus').count(),0);
   g.finish(true);
   c.printer.max_span_mm = 5.5;
   g.begin(c.printer, false, true);

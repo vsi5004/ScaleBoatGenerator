@@ -1,3 +1,4 @@
+import { sidebarSections } from "./sidebar.js";
 import { plan } from "./plan.js";
 import { sectionForPart } from "./picking.js";
 import { viewer } from "./view.js";
@@ -238,29 +239,17 @@ function field(box, obj, k, p) {
   box.append(label);
   return label;
 }
-function section(name, expanded = false) {
-  const box = el("div");
-  box.className = "fields";
-  if (expanded) form.append(box);
-  else {
-    const group = el("details");
-    group.append(el("summary", name), box);
-    form.append(group);
-  }
-  return box;
-}
 function selectPart(part, surface) {
   if (!c || built !== version) return;
-  const key = surface ?? sectionForPart(part, c);
+  const key = sectionForPart(part, c, surface);
   const fields = form.querySelector(`[data-section="${key}"]`);
   const panel = fields?.closest("details");
   if (!panel) return;
   togglePreview(false);
   panel.open = true;
-  const summary = panel.querySelector("summary");
   const target = ["Stanchions", "Bridge rail posts"].includes(part)
-    ? fields.querySelector("input[data-spacing]") ?? summary
-    : summary;
+    ? fields.querySelector("input[data-spacing]") ?? fields
+    : fields;
   target.focus({ preventScroll: true });
   target.scrollIntoView({ block: "center" });
 }
@@ -272,7 +261,9 @@ function controls() {
   );
   spacingInputs.clear();
   form.replaceChildren();
-  const main = section("", true);
+  const main = el("div");
+  main.className = "fields";
+  form.append(main);
   for (const k of ["length_ft", "beam_ft", "freeboard_ft"])
     field(main, c, k, cat.schema.properties[k]);
   const label = el("label", "Scale"),
@@ -299,27 +290,6 @@ function controls() {
       edit(true);
     }
   };
-  const hull = section("Hull shape");
-  hull.dataset.section = "hull";
-  for (const k of ["bow_rise", "stern_rise", "bow_rake", "stern_rake"])
-    field(hull, c, k, cat.schema.properties[k]);
-  function group(key, name, obj, props) {
-    const box = section(name);
-    box.dataset.section = key;
-    for (const k of Object.keys(obj)) {
-      if (obj === c.gear && k === "hatch" && c.fittings?.bow_seating?.enabled) continue;
-      field(box, obj, k, props[k]);
-    }
-    if (["gear", "side_rails", "bridge_rails"].includes(key)) {
-      const spacing = field(box, c.printer, "max_span_mm", {
-        ...fields(cat, "printer").max_span_mm,
-        title: "Max post spacing (mm)",
-        description: "Maximum distance between supports on the printed model. Shorter spans add posts.",
-      });
-      spacing.querySelector("input").dataset.spacing = "";
-    }
-    return box;
-  }
   function option(k, text, defaults) {
     const lab = el("label", text),
       input = el("input");
@@ -340,39 +310,36 @@ function controls() {
       cat.presets.wiremodern40.wire_mast,
     );
   if (c.sloop || c.power || c.open_power || c.trawler || c.yacht)
-    option("gear", "Deck hardware", cat.presets.cruiser32.gear);
-  const groups = {
-    gear: "Railings & hatch",
-    power: "Outboards & cabin",
-    open_power: "Outboards & windshield",
-    sloop: "Sloop",
-    catamaran: "Twin hulls",
-    cat_rig: "Sailing rig",
-    wire_mast: "Mast socket",
-    dinghy: "Dinghy",
-    trawler: "Wheelhouse & deck",
-    yacht: "Flybridge",
-  };
-  for (const [k, name] of Object.entries(groups))
-    if (c[k]) group(k, name, c[k], fields(cat, k));
-  const seating = c.fittings?.bow_seating;
-  if (seating) {
-    const box = group("bow_seating", "Bow seating", seating, cat.fitting_controls[c.family].bow_seating);
-    box.append(el("small", c.family === "runabout"
-      ? "Replaces foredeck boards, hatch and bow locker while enabled."
-      : "Replaces foredeck boards and hatch while enabled."));
+    option("gear", "Deck rails & hatch", cat.presets.cruiser32.gear);
+  for (const { name, groups } of sidebarSections(c)) {
+    const panel = el("details");
+    panel.append(el("summary", name));
+    form.append(panel);
+    for (const { key, label, source, obj, keys } of groups) {
+      const block = el("fieldset");
+      block.dataset.section = key;
+      const heading = el("legend", label);
+      block.tabIndex = -1;
+      const box = el("div");
+      box.className = "fields";
+      block.append(heading, box);
+      panel.append(block);
+      const props = source === "boat" ? cat.schema.properties :
+        source ? fields(cat, source) : cat.fitting_controls[c.family][key];
+      for (const k of keys) field(box, obj, k, props[k]);
+      if (["gear", "side_rails", "bridge_rails"].includes(key)) {
+        const spacing = field(box, c.printer, "max_span_mm", {
+          ...fields(cat, "printer").max_span_mm,
+          title: "Max post spacing (mm)",
+          description: "Maximum distance between supports on the printed model. Shorter spans add posts.",
+        });
+        spacing.querySelector("input").dataset.spacing = "";
+      }
+      if (key === "bow_seating") box.append(el("small", c.family === "runabout"
+        ? "Replaces foredeck boards, hatch and bow locker while enabled."
+        : "Replaces foredeck boards and hatch while enabled."));
+    }
   }
-  for (const [k, o] of Object.entries(c.fittings || {}))
-    if (k !== "kind" && k !== "bow_seating" &&
-        !(seating?.enabled && (k === "hatch" || k === "foredeck" ||
-          (k === "locker" && c.family === "runabout"))))
-      group(
-        k,
-        k === "rod_holders" ? "Roof rod holders" : k === "radome" ? "Radar" : title(k),
-        o,
-        cat.fitting_controls[c.family][k],
-      );
-  group("printer", "Printer settings", c.printer, fields(cat, "printer"));
   for (const group of form.querySelectorAll("details"))
     group.open = opened.has(group.firstChild.textContent);
 }
