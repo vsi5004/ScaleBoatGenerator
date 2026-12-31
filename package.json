@@ -11,6 +11,7 @@
     "test": "node tests/settings.js tests/fixtures/presets && node tests/plans.js && node tests/controls.js && node tests/variants.js && node tests/stress.js && node tests/archive.js && node tests/regression.js && node tests/bow-seating.js && node tests/topology.js",
     "exports": "node tests/check.js . fine && node tests/validate-exports.js",
     "build": "node scripts/distribution.js",
+    "test:cruiser-hatch": "node tests/cruiser-hatch-stress.js",
     "test:sockets": "node tests/socket-stress.js",
     "test:dist": "node tests/browsers.js chromium --dist",
     "start": "node scripts/serve.js",

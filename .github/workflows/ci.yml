@@ -57,3 +57,24 @@ jobs:
           path: results/socket-stress/
           if-no-files-found: error
           retention-days: 14
+
+  cruiser-hatch-stress:
+    name: Cruiser hatch clearance, aisle access and STL exports
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run test:cruiser-hatch
+      - name: Save hatch measurements and failing configurations
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cruiser-hatch-stress-results
+          path: results/cruiser-hatch-clearance/
+          if-no-files-found: error
+          retention-days: 14
