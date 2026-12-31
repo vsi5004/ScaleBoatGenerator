@@ -184,11 +184,12 @@ export function deckSockets(g, d, body) {
 }
 
 // Two nested cuts leave the benches integral with the hull. Keep a solid
-// forepeak for anchor gear and a transverse rim behind the seating well.
+// forepeak for anchor gear. On the cruiser the aft cut also locates the
+// forward cabin bulkhead, so the footwell meets the hatch sill directly.
 function bowSeatingWell(g, d, body) {
   const { c, f, L, D, unit, deck, breadth } = d;
   const o = f.bow_seating;
-  const start = { hard_chine: 0.758, center_console: 0.718, runabout: 0.644 }[c.family];
+  const start = { hard_chine: 0.675, center_console: 0.718, runabout: 0.644 }[c.family];
   const aft = start * L, fore = 0.844 * L;
   const aftWidth = 0.55 * breadth(start), foreWidth = 0.55 * breadth(fore / L);
   const deckZ = deck(aft);

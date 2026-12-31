@@ -8,6 +8,7 @@ export function pickSurface(g, section, solid) {
 
 const sections = {
   "Bridge rail posts": "bridge_rails", Roof: "printer", "Aft roof": "printer", "T-top": "printer",
+  "Cabin access hatch": "bow_seating",
   "Bow seat cushions": "bow_seating", "Rod holders": "rod_holders", "Rod rack": "rod_holders",
   Radar: "radome", Planking: "cockpit_planks", Trim: "windscreen_trim",
   "Screen returns": "open_power", Windshield: "open_power", "Roof vent": "vent",

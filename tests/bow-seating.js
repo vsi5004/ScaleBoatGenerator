@@ -31,14 +31,38 @@ for (const id of ["console26", "runabout22", "cruiser32"]) {
       }
     }
     assemble(g, normalize(cat,c), cat);
+    const cruiser = id === "cruiser32";
+    assert.equal(g.parts.has("Cabin access hatch"), cruiser);
+    if (cruiser) {
+      const coach = g.parts.get("Coachroof")[0];
+      const hatch = g.parts.get("Cabin access hatch")[0].boundingBox();
+      assert.ok(hatch.min[0] < aft && hatch.max[0] > aft, "Frame must bed into bulkhead");
+      assert.ok(Math.abs(coach.boundingBox().max[0] - aft) < 0.002);
+      assert.ok(hatch.min[2] > floor && hatch.min[2] < seat, "Sill accessible from aisle");
+      assert.ok(hatch.max[1] < aftWidth * aisle, "Benches must clear doorway");
+      const approach = body.rayCast([fore - 0.1, 0, (floor + hatch.min[2]) / 2],
+        [aft - 0.1, 0, (floor + hatch.min[2]) / 2]);
+      assert.ok(approach.length && Math.abs(approach[0].position[0] - aft) < 0.002,
+        "Aisle must reach the bulkhead without a strip of raised deck");
+    }
     assert.equal(g.parts.has("Bow seat cushions"), pads);
     assert.ok(!g.parts.has("Foredeck") && !g.parts.has("Hatch"));
     if (id === "runabout22") assert.ok(!g.parts.has("Locker"));
     stl(g.printable().xyz);
     g.finish(true);
+    if (cruiser) {
+      c.fittings.bow_seating.access_hatch = false;
+      g.begin(c.printer, false);
+      assemble(g, c, cat);
+      assert.ok(!g.parts.has("Cabin access hatch"));
+      assert.ok(!g.parts.has("Foredeck"));
+      g.finish(true);
+      c.fittings.bow_seating.access_hatch = true;
+    }
     c.fittings.bow_seating.enabled = false;
     g.begin(c.printer, false);
     assemble(g, c, cat);
+    assert.ok(!g.parts.has("Cabin access hatch"));
     assert.ok(g.parts.has("Foredeck") && g.parts.has("Hatch"));
     if (id === "runabout22") assert.ok(g.parts.has("Locker"));
     g.finish(true);

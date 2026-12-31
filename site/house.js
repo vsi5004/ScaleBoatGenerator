@@ -160,6 +160,30 @@ export function roofSlab(g, x, z, length, width, thickness, corner, chamfer = fa
   return roofBody(g, base, [x, 0, z + thickness, length, width, corner], chamfer);
 }
 
+function forwardCompanionway(g, d, cabin, cabinTop) {
+  const { aft, floor, aftWidth, aisle } = d.bowWell;
+  // Trim the raked cabin front back to the same plane as the footwell.
+  // Below deck the uncut hull is the lower part of the same bulkhead.
+  const trim = g.box(aft + d.L / 2, 0, floor - 1, d.L, 2 * d.B, cabinTop - floor + 2);
+  const body = g.cut(cabin, pickSurface(g, "bow_seating", trim));
+  if (!d.f.bow_seating.access_hatch) return body;
+
+  const headroom = cabinTop - floor;
+  const width = Math.min(2.2 * d.unit, 1.5 * aftWidth * aisle);
+  const sill = Math.min(0.24 * d.unit, 0.12 * headroom);
+  const height = Math.min(4.2 * d.unit, 0.85 * headroom - sill);
+  const lip = Math.min(0.07 * width, 0.08 * height);
+  const face = facade(g, aft, 0, floor + sill + height / 2, 0);
+  const frame = g.cut(
+    g.box(0, 0, -lip, width, height, 2 * lip, 1.5 * lip),
+    g.box(0, 0, -2 * lip, width - 2 * lip, height - 2 * lip, 4 * lip, lip),
+  );
+  const panel = g.box(0, 0, -lip, width - 2.8 * lip, height - 2.8 * lip, 1.6 * lip, lip);
+  const latch = g.box(0.23 * width, 0, 0.4 * lip, 0.23 * width, lip, 1.1 * lip, 0.35 * lip);
+  g.part("Cabin access hatch", face(frame), face(panel), face(latch));
+  return body;
+}
+
 export function house(g, d, x, z, l, w, h, ports = false) {
   const { f } = d,
     frame = ports ? f.portlight_rims : f.window_frames;
@@ -419,6 +443,7 @@ export function house(g, d, x, z, l, w, h, ports = false) {
     );
   }
   body = g.cut(body, ...tools);
+  if (ports && c.power && d.bowWell) body = forwardCompanionway(g, d, body, z + h);
   g.part(ports ? "Coachroof" : "Cabin", body);
 }
 export function roofGear(g, d, x, z, l, w) {
